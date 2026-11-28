@@ -10,7 +10,11 @@ export type Figure =
   | { sch: Schematic; values?: boolean; height?: number }
   | { lay: Layout; height?: number }
   | { keys: [string, Localized][] }
-  | { widget: 'bode-rc' };
+  | { widget: WidgetName };
+
+export type WidgetName = 'bode-rc' | 'water' | 'prefix' | 'power' | 'sine' | 'db' | 'rc-step'
+  | 'diode' | 'mos-iv' | 'cs-amp' | 'diff-pair' | 'ringing' | 'tempco'
+  | 'stack' | 'mos-top' | 'centroid' | 'wire-rc' | 'irdrop' | 'yield';
 
 /** A multiple-choice concept check; the explanation shows after any answer. */
 export interface Quiz { options: Localized[]; answer: number; explain: Localized }
@@ -458,7 +462,109 @@ const QUIZZES: Record<string, Slide> = {
   '9-1': q('同一條 met1 線，寬度加倍、長度不變，電阻會？', 'The same met1 line, twice as wide and just as long, has a resistance that…',
     [['變成一半', 'halves'], ['加倍', 'doubles'], ['不變', 'stays the same']], 0, 'R = R□ × L / W。', 'R = R□ × L / W.'),
 };
+// more concept checks, so every level from chapter 2 on ends with one
+Object.assign(QUIZZES, {
+  '2-1': q('二極體兩端電壓從 0.60 V 升到 0.66 V（多 60 mV），電流大約會？', 'A diode goes from 0.60 V to 0.66 V (60 mV more). Its current roughly…',
+    [['變成 10 倍', 'grows 10×'], ['多 10%', 'grows 10 %'], ['不變', 'stays the same']], 0, '指數型：每多約 60 mV，電流就乘 10。所以二極體一定要用電阻限流。', 'Exponential: every ~60 mV multiplies the current by 10, which is why a diode needs a resistor to limit it.'),
+  '2-2': q('NMOS 當開關用時，要讓它「完全打開」（電阻最小），閘極電壓應該？', 'To turn an NMOS switch fully on (lowest resistance), the gate voltage should be…',
+    [['越高越好（遠高於 Vth）', 'as high as possible (well above Vth)'], ['剛好等於 Vth', 'exactly Vth'], ['接地', 'grounded']], 0, '三極區的電阻 ≈ 1 ÷ [k·(VGS − Vth)]：VGS 越高，電阻越小。', 'In triode the resistance ≈ 1 ÷ [k·(VGS − Vth)]: higher VGS, lower resistance.'),
+  '2-4': q('為什麼手算和 SKY130 模擬的電流會不一樣？', 'Why does the hand-calculated current differ from the SKY130 simulation?',
+    [['平方律只是近似，真實元件還有短通道等效應', 'The square law is an approximation; real devices have short-channel effects'], ['模擬器算錯了', 'The simulator is wrong'], ['因為溫度是 0 °C', 'Because it is 0 °C']], 0, '手算用來抓方向和大小，最後的數字交給模擬：這是業界的標準做法。', 'Hand analysis gives direction and size; simulation gives the final numbers. That is standard practice.'),
+  '3-3': q('源極隨耦器的增益大約是？', 'A source follower\'s gain is about…',
+    [['略小於 1（不放大，但能推負載）', 'just under 1 (no gain, but it drives loads)'], ['gm·RD', 'gm·RD'], ['−1', '−1']], 0, '源極跟著閘極走，只差一個 VGS，所以增益接近 1；它的價值在於低輸出阻抗。', 'The source follows the gate one VGS lower, so the gain is near 1; its value is the low output impedance.'),
+  '4-3': q('想把隨機偏移減半，輸入對的面積 W·L 要變成幾倍？', 'To halve the random offset, the input pair\'s area W·L must grow by…',
+    [['4 倍', '4×'], ['2 倍', '2×'], ['一半', 'half']], 0, 'σ ∝ 1 ÷ √(W·L)：面積 4 倍，√4 = 2，偏移剩一半。', 'σ ∝ 1 ÷ √(W·L): 4× the area, √4 = 2, half the offset.'),
+  '5-2': q('想降低低頻的 1/f 雜訊，最直接的做法是？', 'The most direct way to cut low-frequency 1/f noise is…',
+    [['把輸入對電晶體做大（W·L 變大）', 'make the input pair bigger (larger W·L)'], ['降低電源電壓', 'lower the supply'], ['加一顆電容到地', 'add a capacitor to ground']], 0, '1/f 雜訊和閘極面積成反比，輸入對越大越安靜。', '1/f noise is inversely proportional to gate area: a bigger input pair is quieter.'),
+});
+
+// ---------------- the four-step structure: intuition → formula → try it → quick check ----------------
+// INTUITION opens a level's cards with an everyday picture; TRY adds an interactive widget before the quiz.
+const card = (tzh: string, ten: string, bzh: string, ben: string, fig?: Figure, czh?: string, cen?: string): Slide => ({
+  title: L(tzh, ten), body: L(bzh, ben), fig, caption: czh ? L(czh, cen!) : undefined,
+});
+
+const INTUITION: Record<string, Slide> = {
+  '2-1': card('先想像：單向閥', 'Picture it: a one-way valve',
+    '二極體像水管裡的單向閥：水只能往一個方向流，而且要先推開一個彈簧（約 0.6 V）才會開。一旦推開，再多推一點點，水就嘩啦啦地流。\n這就是為什麼 LED 和二極體旁邊一定要有電阻：電阻負責「控制水量」。',
+    'A diode is like a one-way valve in a pipe: water flows only one way, and first it has to push open a spring (about 0.6 V). Once open, a tiny extra push makes it gush.\nThat is why an LED or diode always comes with a resistor: the resistor controls the flow.'),
+  '2-2': card('先想像：水閘', 'Picture it: a sluice gate',
+    'MOSFET 像一道水閘：閘極（G）是控制閘門的把手，汲極（D）和源極（S）是閘門兩邊的水道。\n把手轉得夠（閘極電壓超過臨界電壓 Vth），閘門打開，D 和 S 之間就有電流；轉不夠就關著。而且轉把手幾乎不用力：閘極本身不吃電流。',
+    'A MOSFET is like a sluice gate: the gate (G) is the handle, and the drain (D) and source (S) are the channels on either side.\nTurn the handle far enough (gate above the threshold Vth) and the gate opens, so current flows between D and S; not far enough and it stays shut. Turning the handle takes almost no effort: the gate draws no current.'),
+  '3-1': card('先想像：影印機', 'Picture it: a photocopier',
+    '電流鏡像一台電流影印機：左邊的 M1 先「讀」參考電流，把它變成一個閘極電壓；右邊的 M2 拿同一個閘極電壓，就印出一樣的電流。\n想印大一點或小一點？把 M2 做寬或做窄就好：電流照寬度比例放大縮小。',
+    'A current mirror is a current photocopier: M1 on the left "reads" the reference current and turns it into a gate voltage; M2 on the right uses the same gate voltage and prints the same current.\nWant a bigger or smaller copy? Make M2 wider or narrower: the current scales with the width ratio.'),
+  '3-2': card('先想像：輕輕搖水閘', 'Picture it: wiggling the gate',
+    '放大器的祕密是「偏壓 + 小訊號」：先把水閘轉到半開（偏壓），讓電晶體待在飽和區；再把把手輕輕來回搖（小訊號）。\n水流（電流）跟著變大變小，流過上面的電阻 RD，就變成很大的電壓擺動。把手往上，輸出往下，所以是「反相」放大。',
+    'The secret of an amplifier is bias + small signal: first set the gate half-open (bias) so the transistor sits in saturation, then wiggle the handle gently (the small signal).\nThe flow (current) swings with it and, through the resistor RD on top, becomes a large voltage swing. Handle up, output down: an inverting amplifier.'),
+  '3-3': card('先想像：跟班', 'Picture it: a shadow',
+    '源極隨耦器的輸出像影子：閘極往上，源極就跟著往上，永遠只差一個 VGS。它不會讓訊號變大，但它「力氣很大」，可以推動很重的負載，所以常當緩衝器。',
+    'A source follower\'s output is like a shadow: the gate goes up and the source follows, always one VGS lower. It does not make the signal bigger, but it is strong and can drive heavy loads, so it is used as a buffer.'),
+  '4-1': card('先想像：蹺蹺板', 'Picture it: a seesaw',
+    '差動對像一個蹺蹺板：兩顆電晶體分一份固定的尾電流。兩個輸入一樣時，兩邊平衡；輸入差一點點，電流就往一邊倒，兩個輸出朝相反方向動。\n如果兩個輸入一起往上（共模），蹺蹺板整個抬高，但不會傾斜，所以輸出差不變。雜訊常常兩邊一起來，就這樣被抵消了。',
+    'A differential pair is a seesaw: two transistors share a fixed tail current. With equal inputs it balances; a small difference tips the current to one side and the outputs move in opposite directions.\nIf both inputs rise together (common mode) the whole seesaw lifts without tilting, so the output difference stays put. Noise often hits both sides, and this is how it cancels.'),
+  '5-2': card('先想像：收音機的嘶嘶聲', 'Picture it: radio hiss',
+    '把收音機轉到沒有電台的地方，會聽到「嘶——」：那是電子隨機亂動產生的雜訊。電晶體和電阻也會自己產生雜訊。\n訊號越小，雜訊就越明顯，所以感測器的放大器要特別安靜。',
+    'Tune a radio between stations and you hear a hiss: random motion of electrons. Transistors and resistors make that noise too.\nThe smaller the signal, the more the noise matters, which is why sensor amplifiers must be especially quiet.'),
+  '6-2b': card('先想像：自動調溫', 'Picture it: a thermostat',
+    '負回授像冷氣的溫控器：一直量室溫、和設定比較，太熱就加強冷氣，太冷就減弱。\nLDO 也是這樣：一直把輸出（經過分壓）和參考電壓比較，太低就讓傳輸管多導通一點，太高就少一點，所以負載怎麼變，輸出都穩穩的。',
+    'Negative feedback is like a thermostat: it keeps measuring the room, compares with the setting, cools harder when too warm and eases off when too cold.\nAn LDO does the same: it keeps comparing the (divided) output with the reference, opening the pass device more when low and less when high, so the output stays put whatever the load does.'),
+};
+
+const TRY: Record<string, Slide> = {
+  '2-1': card('動手玩：二極體的 I–V', 'Try it: the diode I–V', '慢慢拖動電壓。0.5 V 以前幾乎沒電流，過了 0.6 V 之後電流突然暴增：這就是「指數型」。', 'Drag the voltage slowly. Below 0.5 V there is almost no current; past 0.6 V it suddenly shoots up. That is what exponential means.', { widget: 'diode' }),
+  '2-2': card('動手玩：MOS 的三個區', 'Try it: the three MOS regions', '先把 VGS 拉到 Vth（0.45 V）以下，看電流消失；再調 VDS，看電晶體在三極區（像電阻）和飽和區（電流變平）之間切換。虛線是兩區的分界。', 'Drop VGS below Vth (0.45 V) and the current vanishes; then move VDS and watch the transistor switch between triode (resistor-like) and saturation (flat current). The dashed line is the boundary.', { widget: 'mos-iv' }),
+  '2-3': card('動手玩：平方律', 'Try it: the square law', '把 VDS 放在飽和區（曲線變平的地方），再把 VGS − Vth 加倍：電流會變成 4 倍。這就是「平方」律。', 'Keep VDS in saturation (where the curve is flat) and double VGS − Vth: the current becomes four times larger. That is the square law.', { widget: 'mos-iv' }),
+  '3-2': card('動手玩：共源放大器', 'Try it: the common-source amplifier', '虛線是輸入（閘極），藍線是輸出（汲極）。試試看：\n• RD 加大，增益變大，但輸出偏壓往下掉。\n• 輸出掉太低，電晶體就會掉進三極區，波形被削平。\n好的設計要在「增益」和「留在飽和區」之間取得平衡。', 'Dashed is the input (gate), blue is the output (drain). Try:\n• A larger RD gives more gain but lowers the output bias.\n• Too low and the transistor falls into triode and the wave gets clipped.\nGood design balances gain against staying in saturation.', { widget: 'cs-amp' }),
+  '4-1': card('動手玩：差動對', 'Try it: the differential pair', '拖動「差動輸入」，看電流往一邊倒；再拖動「共模輸入」，看兩邊一起動時輸出差幾乎不變。共模太低時，尾電流源會沒空間工作。', 'Drag the difference and watch the current tip to one side; drag the common mode and see the output difference barely move. Too low a common mode starves the tail source.', { widget: 'diff-pair' }),
+  '5-1b': card('動手玩：相位邊限', 'Try it: phase margin', '把相位邊限往下拉，看輸出怎麼一直晃、越晃越久；拉到 60° 左右，反應又快又穩。這關要求至少 45°。', 'Pull the phase margin down and watch the output ring longer and longer; around 60° it is quick and settled. This level asks for at least 45°.', { widget: 'ringing' }),
+  '6-1b': card('動手玩：讓溫度抵消', 'Try it: cancel the temperature', '藍色虛線是 VEB（越熱越低），紅色虛線是放大 K 倍的 ΔVEB（越熱越高）。調整 K，讓兩者相加後的實線變平：這就是能隙參考電壓。', 'Blue dashed is VEB (falls with heat), red dashed is ΔVEB scaled by K (rises with heat). Tune K until the solid sum is flat: that is a bandgap reference.', { widget: 'tempco' }),
+  '6-1': card('動手玩：R2/R1 就是 K', 'Try it: R2/R1 is K', '在這關的電路裡，K 就是 R2 ÷ R1。先在這裡找到讓曲線變平的 K，再回到畫布挑 R1、R2。', 'In this level\'s circuit K is R2 ÷ R1. Find the K that flattens the curve here, then pick R1 and R2 on the canvas.', { widget: 'tempco' }),
+};
+
+// ---------------- layout chapters (7–10) ----------------
+Object.assign(INTUITION, {
+  '7-1': card('先想像：一層一層的蛋糕', 'Picture it: a layered cake',
+    '電路圖說「誰接誰」，layout 則是工廠真正要做的「平面圖」：晶片是一層一層疊起來的，像千層蛋糕。\n最底下是矽基板，上面有擴散區（diff）和多晶矽（poly），再往上是好幾層金屬導線。從上往下看，一條 poly 橫跨 diff，就是一顆電晶體。',
+    'A schematic says who connects to whom; a layout is the floor plan the factory actually builds. A chip is stacked layer by layer, like a layered cake.\nAt the bottom is the silicon substrate, then diffusion (diff) and polysilicon (poly), then several layers of metal wiring. Seen from above, a poly line crossing diff is a transistor.'),
+  '8-1': card('先想像：斜坡上的賽跑', 'Picture it: a race on a slope',
+    '兩位選手在一條有點斜的跑道上比賽：一個跑上坡、一個跑下坡，結果當然不公平。\n晶圓上的製程參數也會從一邊慢慢變到另一邊（梯度）。要讓兩顆電晶體公平，就讓它們「各跑一半上坡、一半下坡」：拆成小塊交錯排，平均起來就一樣了。',
+    'Two runners race on a slightly sloped track: one runs uphill, the other downhill. Hardly fair.\nProcess parameters also drift slowly across the wafer (a gradient). To make two transistors fair, give each half uphill and half downhill: split them into fingers and interleave, so the averages match.'),
+  '9-1': card('先想像：很長的水管', 'Picture it: a very long hose',
+    '電路圖上的線是理想的：沒有電阻、瞬間就到。真實的金屬線像一條很長的水管：越長越細，水越難推過去（電阻），而且水管本身也要先被填滿（電容）。\n所以畫完 layout 要再模擬一次（post-sim），看這些「寄生」的電阻電容讓電路慢了多少。',
+    'Schematic wires are ideal: no resistance, instant. A real metal line is like a long hose: the longer and thinner, the harder to push water through (resistance), and the hose itself must fill first (capacitance).\nSo after layout you simulate again (post-sim) to see how much these parasitic R and C slow the circuit down.'),
+  '10-1': card('先想像：做一千片餅乾', 'Picture it: baking a thousand cookies',
+    '照同一份食譜做一千片餅乾，每片還是會有點不一樣：烤箱一邊比較熱（系統性誤差），麵團每次抓的量也差一點（隨機誤差）。\n晶片也是。良率就是「合格的晶片佔多少」。好的 layout 要同時對付兩種誤差：用對稱排列消掉系統性的，用夠大的面積壓低隨機的。',
+    'Bake a thousand cookies from one recipe and each still differs: one side of the oven runs hotter (systematic error) and each scoop of dough varies a little (random error).\nChips too. Yield is the share of chips that pass. A good layout fights both: symmetric placement cancels the systematic part, enough area shrinks the random part.'),
+});
+Object.assign(TRY, {
+  '7-1': card('動手玩：W 和 L', 'Try it: W and L', '拖動 W 和 L，看電晶體從上面看的樣子怎麼變。電流大約和 W/L 成正比：W 加倍電流加倍，L 加倍電流減半。SKY130 的最小 L 是 0.15 µm。', 'Drag W and L to see the transistor change from above. Current is roughly proportional to W/L: double W, double the current; double L, half. SKY130\'s minimum L is 0.15 µm.', { widget: 'mos-top' }),
+  '7-2': card('動手玩：各層剖面', 'Try it: the layers in cross-section', '點選每一層，看它在剖面圖中的位置和用途。訊號從電晶體出來，一路是 diff → licon → li1 → mcon → met1。', 'Click each layer to see where it sits and what it does. A signal leaves the transistor through diff → licon → li1 → mcon → met1.', { widget: 'stack' }),
+  '8-1': card('動手玩：三種排法', 'Try it: three arrangements', '切換三種排法，看 A 和 B 的平均偏移。只有 A B B A 讓兩顆的「重心」完全重疊，線性梯度才會完全抵消。', 'Switch between the three arrangements and compare A\'s and B\'s average shift. Only A B B A puts both centroids in the same spot, so a linear gradient cancels completely.', { widget: 'centroid' }),
+  '9-1': card('動手玩：導線的延遲', 'Try it: wire delay', '換金屬層、改長度和寬度，看 post-sim 比 pre-sim 慢多少。li1 電阻大，長線一定要用金屬；線加寬電阻變小，但電容會變大一點。', 'Switch layers and change length and width to see how much slower post-sim is. li1 is resistive, so long runs need metal; a wider line lowers R but adds some C.', { widget: 'wire-rc' }),
+  '9-2': card('動手玩：IR drop', 'Try it: IR drop', '加大電流、改變線寬，看地線末端的電壓被抬高多少。超過 20 mV，電晶體的電流就會明顯變小。', 'Raise the current and change the width to see how far the far end of the ground line rises. Past about 20 mV the transistor loses noticeable current.', { widget: 'irdrop' }),
+  '10-1': card('動手玩：良率', 'Try it: yield', '綠色是合格的晶片，紅色是不合格的。先把系統性誤差拉回 0（對稱排列），再把隨機 σ 壓小（面積做大），看良率怎麼升到 90% 以上。', 'Green chips pass, red ones fail. First pull the systematic error back to 0 (symmetric placement), then shrink σ (bigger devices) and watch the yield climb past 90 %.', { widget: 'yield' }),
+});
+Object.assign(QUIZZES, {
+  '7-2': q('為什麼 diff 不能直接接到 met1？', 'Why can\'t diff connect straight to met1?',
+    [['中間隔著好幾層，要用 licon、li1、mcon 一層一層往上接', 'Several layers lie between; you climb through licon, li1 and mcon'], ['met1 不導電', 'met1 does not conduct'], ['其實可以直接接', 'Actually it can']], 0, '每種接觸窗只連接相鄰的兩層，所以訊號要一層一層爬上去。', 'Each contact only joins two neighbouring layers, so a signal climbs one layer at a time.'),
+  '7-3': q('PMOS 的 N 井要接到哪裡？', 'Where must a PMOS\'s N-well connect?',
+    [['用 ntap 接到 vdd', 'To vdd through an ntap'], ['接地', 'To ground'], ['不用接', 'Nowhere']], 0, 'N 井接最高電位 vdd，P 基板接最低電位 gnd，寄生的二極體才會一直反偏，不會閂鎖。', 'The N-well goes to the highest potential (vdd) and the P substrate to the lowest (gnd), keeping the parasitic diodes reverse-biased so nothing latches up.'),
+  '8-2': q('為什麼要把 N 井畫得比 PCell 預設的更大？', 'Why draw the N-well bigger than the PCell\'s own?',
+    [['讓電晶體離井邊遠一點，Vth 比較不會被推高', 'To keep transistors away from the well edge so Vth shifts less'], ['讓電阻變小', 'To lower resistance'], ['DRC 規定的', 'DRC demands it']], 0, '井邊的離子散射會讓附近電晶體的 Vth 變高（WPE），距離越遠影響越小。', 'Ion scattering at the well edge raises nearby transistors\' Vth (WPE); the farther away, the smaller the effect.'),
+  '9-2': q('同一條地線上流 4 mA，電阻 10 Ω，末端電壓被抬高多少？', '4 mA flows through a 10 Ω ground line. How far does the far end rise?',
+    [['40 mV', '40 mV'], ['4 mV', '4 mV'], ['0.4 V', '0.4 V']], 0, 'ΔV = I × R = 0.004 × 10 = 0.04 V = 40 mV。', 'ΔV = I × R = 0.004 × 10 = 0.04 V = 40 mV.'),
+  '10-1': q('對稱的共質心排列主要對付哪一種誤差？', 'What does a symmetric common-centroid arrangement mainly fight?',
+    [['系統性誤差（梯度）', 'Systematic error (gradients)'], ['隨機誤差', 'Random error'], ['寄生電容', 'Parasitic capacitance']], 0, '共質心消掉線性梯度這種系統性誤差；隨機誤差要靠增大面積（Pelgrom）。', 'Common centroid cancels systematic gradients; random error needs more area (Pelgrom).'),
+});
+
+for (const [id, slide] of Object.entries(TRY)) {
+  const deck = (INTROS[id] ??= []);
+  const q0 = deck.findIndex((s) => s.quiz); // try it before the quick check
+  deck.splice(q0 < 0 ? deck.length : q0, 0, slide);
+}
 for (const [id, slide] of Object.entries(QUIZZES)) (INTROS[id] ??= []).push(slide);
+for (const [id, slide] of Object.entries(INTUITION)) (INTROS[id] ??= []).unshift(slide);
 
 // The last step of each IP track opens with a recap of the parts.
 const ASSEMBLE: Record<string, Slide> = {

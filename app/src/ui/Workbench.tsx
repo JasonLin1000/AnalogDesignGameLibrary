@@ -15,6 +15,7 @@ import { LabelPrompt, PropertyDialog } from './Dialogs';
 import { PartsPanel } from './PartsPanel';
 import { SandboxPanel, defaultSetup, setupToAnalyses, setupToSweep, type SandboxSetup } from './SandboxPanel';
 import { SuccessModal } from './SuccessModal';
+import { assisted } from '../levels/demo';
 import type { AnyLevel } from '../levels/types';
 import { IntroCards, hasIntro, introSeen } from './IntroCards';
 import { NextLevelButton } from './NextLevelButton';
@@ -56,6 +57,7 @@ export function Workbench({ level, onExit, onGoto }: { level: Level | null; onEx
     setIntro(!!level && hasIntro(level.id) && !introSeen(level.id));
     lastRun.current = useEditor.getState().version; // live mode waits for the first edit
     visit.current = { t0: Date.now(), sims: 0, fails: 0 };
+    if (level) assisted.delete(level.id);
     setDesign(undefined);
   }, [docKey]); // eslint-disable-line react-hooks/exhaustive-deps
 
@@ -98,7 +100,7 @@ export function Workbench({ level, onExit, onGoto }: { level: Level | null; onEx
       const show = !useView.getState().live || s.score.stars > before;
       const achv = trackPass({
         levelId: level.id, earned: s.score.stars, max: maxStars(level), before, stars: useProgress.getState().stars,
-        sims: visit.current.sims, fails: visit.current.fails, seconds: rec.time, live: useView.getState().live,
+        sims: visit.current.sims, fails: visit.current.fails, seconds: rec.time, live: useView.getState().live, assisted: assisted.has(level.id),
         swept: level.specs.some((sp) => sp.over === 'pvt' || sp.over === 'mc'), parts: rec.parts, par, improved: improved.length > 0,
       }, show);
       setDesign({ rec, prev, improved, par, achv, opened });

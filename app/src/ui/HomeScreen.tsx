@@ -11,6 +11,8 @@ import { Stars } from './BriefPanel';
 import { Icon } from './Icon';
 import { IpStepper } from './IpStepper';
 import { SkillTree } from './SkillTree';
+import { lessonsDone } from './BasicsPage';
+import { LESSONS } from '../levels/basics';
 
 /** The level the player should do next: the first open, unpassed level of the first unfinished chapter. */
 export function currentLevel(stars: Record<string, number>, all: boolean): AnyLevel | null {
@@ -44,6 +46,14 @@ export function HomeScreen({ onPlay, onSandbox }: { onPlay: (id: string) => void
 
   return (
     <main className="home">
+      {got < 6 && lessonsDone() < LESSONS.length && (
+        <aside className="basics-banner">
+          <Icon name="hint" size={22} />
+          <span><strong>{t('basics.bannerTitle')}</strong> {t('basics.bannerBody', { n: LESSONS.length })}</span>
+          <button className="primary" onClick={() => { location.hash = 'basics'; }}>{lessonsDone() ? t('basics.bannerGoOn') : t('basics.bannerGo')} <Icon name="arrowRight" size={14} /></button>
+        </aside>
+      )}
+
       {/* ---------- current mission ---------- */}
       <section className="mission" aria-labelledby="mission-title">
         <div className="mission-main">

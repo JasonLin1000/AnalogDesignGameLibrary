@@ -116,7 +116,7 @@ export function trackSim(e: { sandbox: boolean; saturated: boolean }) {
  *  With `quiet`, new achievements are returned for the success window instead of popping up. */
 export function trackPass(e: {
   levelId: string; earned: number; max: number; before: number; stars: Record<string, number>;
-  sims?: number; fails?: number; seconds?: number; live?: boolean; swept?: boolean;
+  sims?: number; fails?: number; seconds?: number; live?: boolean; swept?: boolean; assisted?: boolean;
   parts?: number; par?: number; improved?: boolean;
 }, quiet = false): Achievement[] {
   touchDay();
@@ -124,8 +124,8 @@ export function trackPass(e: {
   const unlock = (id: string) => { if (useAchv.getState().unlock(id, quiet)) got.push(ACHIEVEMENTS.find((a) => a.id === id)!); };
   unlock('first_pass');
   const firstClear = e.before === 0;
-  if (firstClear && e.sims === 1) unlock('first_try');
-  if (firstClear && e.seconds !== undefined && e.seconds <= 60) unlock('speed');
+  if (firstClear && !e.assisted && e.sims === 1) unlock('first_try');
+  if (firstClear && !e.assisted && e.seconds !== undefined && e.seconds <= 60) unlock('speed');
   if ((e.fails ?? 0) >= 10) unlock('comeback');
   if (e.max >= 2 && e.earned >= e.max) unlock('perfect');
   if (e.live) unlock('live');

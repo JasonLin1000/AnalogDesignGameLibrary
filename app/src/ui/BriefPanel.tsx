@@ -2,6 +2,8 @@ import { useEffect, useMemo, useState } from 'react';
 import { sfx } from '../game/sfx';
 import { useProgress } from '../game/progress';
 import { circuitToSchematic } from '../levels/autoplace';
+import { assisted, demoSolution, demoStep } from '../levels/demo';
+import { PARTS } from '../schematic/parts';
 import { useSession } from '../game/session';
 import { useT, type MessageKey } from '../i18n';
 import { maxStars, type SpecResult } from '../levels/evaluate';
@@ -10,6 +12,7 @@ import { useEditor } from '../schematic/store';
 import { formatEng } from '../schematic/units';
 import { toCircuit } from '../schematic/connectivity';
 import { FormulaCard } from './FormulaCard';
+import { Glossed } from './Glossary';
 import { GuidePanel } from './GuidePanel';
 import { Icon, Mentor } from './Icon';
 import { IpStepper } from './IpStepper';
@@ -115,10 +118,10 @@ export function BriefPanel({ level, best, onIntro }: { level: Level; best: numbe
       {onIntro && <button className="intro-btn" onClick={onIntro}><Icon name="cards" size={15} /> {t('intro.open')}</button>}
       <div className="mentor">
         <span className="avatar"><Mentor size={36} /></span>
-        <p>{L(level.story)}</p>
+        <p><Glossed text={L(level.story)} /></p>
       </div>
       <h3>{t('brief.objective')}</h3>
-      <p className="objective">{L(level.objective)}</p>
+      <p className="objective"><Glossed text={L(level.objective)} /></p>
       <FormulaCard levelId={level.id} />
       {level.guide && (
         <GuidePanel levelId={level.id} steps={level.guide} ctx={{ kind: 'sch', sch, start: level.start, circuit, simulated: s.status === 'done' || s.status === 'error', passed: best > 0 || (score?.stars ?? 0) > 0 }} />
@@ -142,15 +145,42 @@ export function BriefPanel({ level, best, onIntro }: { level: Level; best: numbe
 
       <h3>{t('brief.hints')}</h3>
       <ol className="hints">
-        {level.hints.slice(0, hintsShown).map((h, i) => <li key={i}>{L(h)}</li>)}
+        {level.hints.slice(0, hintsShown).map((h, i) => <li key={i}><Glossed text={L(h)} /></li>)}
       </ol>
       {hintsShown < level.hints.length && (
         <button className="hint-btn" onClick={() => setHintsShown(hintsShown + 1)}>
           <Icon name="hint" size={15} /> {t('brief.showHint', { n: hintsShown + 1, total: level.hints.length })}
         </button>
       )}
+      {hintsShown >= level.hints.length && <ShowMe level={level} />}
       <TeacherTools level={level} />
     </aside>
+  );
+}
+
+/** The last hint tier: put one part of the reference answer on the canvas per click, then its values. */
+function ShowMe({ level }: { level: Level }) {
+  const { t, L } = useT();
+  const [msg, setMsg] = useState<string[]>([]);
+  useEffect(() => setMsg([]), [level.id]);
+  if (!demoSolution(level)) return null;
+  const go = () => {
+    const ed = useEditor.getState();
+    const step = demoStep(level, ed.sch, ed.remaining);
+    if (!step) return;
+    if (step.kind === 'part') {
+      assisted.add(level.id);
+      ed.commit((doc) => { Object.assign(doc, step.sch); });
+      setMsg([t('demo.placed', { name: step.name, kind: L(PARTS[step.partKind].title) })]);
+    } else if (step.kind === 'budget') setMsg([t('demo.budget', { kind: L(PARTS[step.partKind].title) })]);
+    else setMsg([t('demo.values'), ...step.lines]);
+  };
+  return (
+    <div className="show-me">
+      <p className="note">{t('demo.intro')}</p>
+      <button className="hint-btn" onClick={go}><Icon name="wire" size={15} /> {t('demo.button')}</button>
+      {msg.length > 0 && <ul className="show-me-msg" role="status">{msg.map((m, i) => <li key={i}>{m}</li>)}</ul>}
+    </div>
   );
 }
 

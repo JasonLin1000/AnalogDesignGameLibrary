@@ -2,9 +2,10 @@
 import { useState } from 'react';
 import { useQuiz } from '../game/xp';
 import { useT } from '../i18n';
-import { INTROS, type Figure, type Quiz } from '../levels/intros';
+import { INTROS, type Figure, type Quiz, type Slide } from '../levels/intros';
 import { Modal } from './Dialogs';
-import { BodeExplorer } from './BodeExplorer';
+import { WIDGETS } from './Explainers';
+import { Glossed } from './Glossary';
 import { Icon } from './Icon';
 import { LayoutDrawing } from './StaticLayout';
 import { SchematicDrawing } from './StaticSchematic';
@@ -19,7 +20,7 @@ function FigureView({ fig }: { fig: Figure }) {
   const { L } = useT();
   if ('sch' in fig) return <SchematicDrawing sch={fig.sch} values={fig.values ?? true} height={fig.height ?? 200} />;
   if ('lay' in fig) return <LayoutDrawing layout={fig.lay} height={fig.height ?? 200} />;
-  if ('widget' in fig) return <BodeExplorer />;
+  if ('widget' in fig) { const W = WIDGETS[fig.widget]; return <W />; }
   return (
     <dl className="keys">
       {fig.keys.map(([key, text]) => (
@@ -59,17 +60,25 @@ function QuizView({ quiz, qkey }: { quiz: Quiz; qkey: string }) {
 }
 
 export function IntroCards({ levelId, onClose }: { levelId: string; onClose: () => void }) {
+  const { t } = useT();
+  return <SlideDeck id={levelId} title={t('intro.title', { id: levelId })} slides={INTROS[levelId] ?? []} onClose={onClose} />;
+}
+
+/** A deck of tutorial slides in a window; marks `id` as seen when closed. Also used by the boot-camp lessons. */
+export function SlideDeck({ id, title, slides, onClose, finish }: { id: string; title: string; slides: Slide[]; onClose: () => void; finish?: string }) {
+  // with a `finish` label (boot-camp lessons) only finishing marks the deck done; tutorial cards count as seen on any close
   const { t, L } = useT();
-  const slides = INTROS[levelId] ?? [];
+  const levelId = id;
   const [i, setI] = useState(0);
-  const close = () => { try { localStorage.setItem(seenKey(levelId), '1'); } catch { /* ignore */ } onClose(); };
+  const done = () => { try { localStorage.setItem(seenKey(levelId), '1'); } catch { /* ignore */ } onClose(); };
+  const close = finish ? onClose : done;
   if (!slides.length) return null;
   const s = slides[i];
   return (
-    <Modal title={t('intro.title', { id: levelId })} onClose={close}>
+    <Modal title={title} onClose={close}>
       <div className="intro">
         <h4>{L(s.title)}</h4>
-        {L(s.body).split('\n').map((p, k) => <p key={k}>{p}</p>)}
+        {L(s.body).split('\n').map((p, k) => <p key={k}><Glossed text={p} /></p>)}
         {s.fig && <figure className="intro-fig"><FigureView fig={s.fig} />{s.caption && <figcaption>{L(s.caption)}</figcaption>}</figure>}
         {s.quiz && <QuizView key={`${levelId}:${i}`} quiz={s.quiz} qkey={`${levelId}:${i}`} />}
         <div className="intro-foot">
@@ -80,7 +89,7 @@ export function IntroCards({ levelId, onClose }: { levelId: string; onClose: () 
             {i > 0 && <button onClick={() => setI(i - 1)}><Icon name="arrowLeft" size={14} /> {t('intro.prev')}</button>}
             {i < slides.length - 1
               ? <button className="primary" onClick={() => setI(i + 1)}>{t('story.next')} <Icon name="arrowRight" size={14} /></button>
-              : <button className="primary" onClick={close}>{t('intro.start')}</button>}
+              : <button className="primary" onClick={done}>{finish ?? t('intro.start')}</button>}
           </div>
         </div>
       </div>
