@@ -4,6 +4,7 @@ import { useQuiz } from '../game/xp';
 import { useT } from '../i18n';
 import { INTROS, type Figure, type Quiz } from '../levels/intros';
 import { Modal } from './Dialogs';
+import { BodeExplorer } from './BodeExplorer';
 import { Icon } from './Icon';
 import { LayoutDrawing } from './StaticLayout';
 import { SchematicDrawing } from './StaticSchematic';
@@ -18,6 +19,7 @@ function FigureView({ fig }: { fig: Figure }) {
   const { L } = useT();
   if ('sch' in fig) return <SchematicDrawing sch={fig.sch} values={fig.values ?? true} height={fig.height ?? 200} />;
   if ('lay' in fig) return <LayoutDrawing layout={fig.lay} height={fig.height ?? 200} />;
+  if ('widget' in fig) return <BodeExplorer />;
   return (
     <dl className="keys">
       {fig.keys.map(([key, text]) => (

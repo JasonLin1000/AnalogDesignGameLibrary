@@ -17,9 +17,11 @@ import type { MessageKey } from '../i18n';
 
 export const FINAL_LEVEL = '10-1';
 
-export function SuccessModal({ level, stars, onNext, onStay, hasNext, design, achv }: {
+export function SuccessModal({ level, stars, onNext, onStay, hasNext, design, achv, opened, onGo }: {
   level: AnyLevel; stars: number; onNext: () => void; onStay: () => void; hasNext: boolean; design?: DesignReport; achv?: Achievement[];
+  opened?: AnyLevel[]; onGo?: (id: string) => void;
 }) {
+  const open = opened ?? design?.opened ?? [];
   const got = achv ?? design?.achv ?? [];
   const { t, L } = useT();
   const max = maxStars(level);
@@ -55,6 +57,16 @@ export function SuccessModal({ level, stars, onNext, onStay, hasNext, design, ac
                   <Icon name={a.icon} size={14} /> {L(a.title)} <small>+{ACHV_XP} XP</small>
                 </span>
               ))}
+            </div>
+          )}
+          {open.length > 0 && (
+            <div className="opened">
+              <span className="codex-tag"><Icon name="lock" size={12} /> {t(open.length > 1 ? 'success.openedMany' : 'success.opened', { n: open.length })}</span>
+              <div className="opened-list">
+                {open.map((l) => onGo
+                  ? <button key={l.id} className="path-chip" onClick={() => onGo(l.id)}><span className="level-id">{l.id}</span> {L(l.title)}</button>
+                  : <span key={l.id} className="path-chip"><span className="level-id">{l.id}</span> {L(l.title)}</span>)}
+              </div>
             </div>
           )}
           <div className="codex-card">

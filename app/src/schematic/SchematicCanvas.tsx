@@ -242,7 +242,26 @@ export function SchematicCanvas({ onRun }: { onRun: () => void }) {
       if (ctrl && k === 'Enter') { e.preventDefault(); onRun(); return; }
       if (ctrl && (k === 'z' || k === 'Z')) { e.preventDefault(); if (e.shiftKey) st.redo(); else st.undo(); return; }
       if (ctrl && (k === 'y' || k === 'Y')) { e.preventDefault(); st.redo(); return; }
+      if (ctrl && !e.shiftKey && !e.altKey) {
+        const c = k.toLowerCase();
+        if (c === 'a') { e.preventDefault(); st.selectAll(); return; }
+        if (c === 'c') { if (st.selection.length) { e.preventDefault(); st.copySelection(); } return; }
+        if (c === 'x') { if (st.selection.length) { e.preventDefault(); st.cutSelection(); } return; }
+        if (c === 'd') { if (st.selection.length) { e.preventDefault(); st.duplicateSelection(); } return; }
+        if (c === 'v') {
+          e.preventDefault();
+          const skipped = st.paste(st.cursor ?? undefined);
+          if (skipped) useToasts.getState().push({ kind: 'warn', icon: 'warning', title: t('paste.limit', { n: skipped }) });
+          return;
+        }
+      }
       if (ctrl) return;
+      if (k.startsWith('Arrow') && st.selection.length && st.tool.kind === 'select') {
+        const n = e.shiftKey ? 5 : 1;
+        st.moveSelection(k === 'ArrowLeft' ? -n : k === 'ArrowRight' ? n : 0, k === 'ArrowUp' ? -n : k === 'ArrowDown' ? n : 0);
+        e.preventDefault();
+        return;
+      }
       switch (k) {
         case 'Escape': cancel(); st.setSelection([]); break;
         case 'w': case 'W': st.setTool({ kind: 'wire' }); break;

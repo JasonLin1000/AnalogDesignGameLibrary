@@ -9,7 +9,8 @@ import * as F from './figures';
 export type Figure =
   | { sch: Schematic; values?: boolean; height?: number }
   | { lay: Layout; height?: number }
-  | { keys: [string, Localized][] };
+  | { keys: [string, Localized][] }
+  | { widget: 'bode-rc' };
 
 /** A multiple-choice concept check; the explanation shows after any answer. */
 export interface Quiz { options: Localized[]; answer: number; explain: Localized }
@@ -36,6 +37,9 @@ export const INTROS: Record<string, Slide[]> = {
         k('Q / 雙擊', '改參數', 'Edit parameters'), k('L', '網路標籤', 'Net label'), k('P', '探針看波形', 'Probe a waveform'),
         k('Del', '刪除', 'Delete'), k('Ctrl+Z', '復原', 'Undo'), k('F', '縮放到全圖', 'Fit to view'),
         k('Ctrl+Enter', '模擬', 'Simulate'),
+        k('拖曳', '移動選取的元件', 'Move the selection'), k('框選 / Shift+點', '一次選很多個', 'Select several'),
+        k('Ctrl+C / V', '複製 / 貼上', 'Copy / paste'), k('Ctrl+D', '原地複製一份', 'Duplicate'),
+        k('方向鍵', '微調位置（Shift 一次 5 格）', 'Nudge (Shift: 5 steps)'), k('Ctrl+A', '全選', 'Select all'),
       ] },
     },
   ],
@@ -84,14 +88,41 @@ export const INTROS: Record<string, Slide[]> = {
     ),
     fig: { sch: F.figRc, values: false, height: 170 },
   }],
-  '1-3': [{
-    title: L('頻率響應與 −3 dB', 'Frequency response and −3 dB'),
-    body: L(
-      '同一個 RC 電路，換成「交流分析」（ac）看：低頻訊號通過，高頻被電容短路到地。增益掉到 −3 dB（約 0.707 倍）的頻率是 f = 1 ÷ (2π·R·C)。\nBode 圖的橫軸是對數頻率，縱軸是 dB。',
-      'The same RC circuit seen with AC analysis: low frequencies pass, high frequencies are shunted to ground by the capacitor. The gain falls to −3 dB (≈0.707×) at f = 1 ÷ (2π·R·C).\nThe Bode plot has log frequency across and dB up.',
-    ),
-    fig: { sch: F.figRc, values: false, height: 170 },
-  }],
+  '1-3': [
+    {
+      title: L('先想像：快慢不同的訊號', 'Picture it: slow and fast signals'),
+      body: L(
+        '交流訊號是一直上下擺動的電壓，一秒擺幾次就是「頻率」（Hz）。\n電容像一個小水桶：訊號慢慢擺，水桶來得及裝滿和倒空，電壓就跟得上；訊號擺得太快，水桶來不及跟，輸出就只剩小小的擺動。\n所以 RC 電路會讓低頻通過、把高頻擋掉，這就是「低通濾波器」。',
+        'An AC signal is a voltage that keeps swinging up and down; swings per second is its frequency (Hz).\nA capacitor is like a small bucket: with a slow swing it has time to fill and empty, so the voltage keeps up; with a fast swing it cannot follow and only a small wiggle is left.\nSo an RC circuit lets low frequencies through and blocks high ones: a low-pass filter.',
+      ),
+      fig: { sch: F.figRc, values: false, height: 170 },
+    },
+    {
+      title: L('dB：用加法表示倍數', 'dB: multiplying by adding'),
+      body: L(
+        '放大或衰減常常差好幾個 10 倍，所以工程師用 dB：dB = 20 × log₁₀(輸出 ÷ 輸入)。\n• 1 倍 = 0 dB　• 10 倍 = 20 dB　• 0.1 倍 = −20 dB\n• 0.707 倍 ≈ −3 dB：這就是「截止頻率」的定義。',
+        'Gains often differ by many factors of 10, so engineers use dB: dB = 20 × log₁₀(out ÷ in).\n• × 1 = 0 dB  • × 10 = 20 dB  • × 0.1 = −20 dB\n• × 0.707 ≈ −3 dB: that defines the cutoff frequency.',
+      ),
+    },
+    {
+      title: L('動手玩：波德圖', 'Try it: the Bode plot'),
+      body: L(
+        '拖動頻率，看左邊的輸出波（藍）怎麼變小、往後延遲；右邊的點就是這個頻率在波德圖上的位置。再改 R 或 C，看截止頻率 fc = 1 ÷ (2π·R·C) 怎麼移動。',
+        'Drag the frequency: on the left the output (blue) shrinks and lags; the dot on the right is where that frequency sits on the Bode plot. Then change R or C and watch the cutoff fc = 1 ÷ (2π·R·C) move.',
+      ),
+      fig: { widget: 'bode-rc' },
+      caption: L('波德圖：橫軸是頻率（每格 10 倍），上面是增益（dB），下面是相位（輸出落後多少）。', 'Bode plot: frequency across (× 10 per division), gain in dB on top, phase (how far the output lags) below.'),
+    },
+    {
+      title: L('小測驗', 'Quick check'),
+      body: L('R = 1 kΩ、C = 100 nF 的低通濾波器，在 16 kHz（約 10 倍截止頻率）時增益大約是多少？', 'A low-pass with R = 1 kΩ and C = 100 nF: what is its gain at 16 kHz (about 10× the cutoff)?'),
+      quiz: {
+        options: [L('−3 dB', '−3 dB'), L('約 −20 dB（剩 0.1 倍）', 'About −20 dB (× 0.1 left)'), L('0 dB', '0 dB'), L('−60 dB', '−60 dB')],
+        answer: 1,
+        explain: L('fc = 1 ÷ (2π × 1k × 100n) ≈ 1.6 kHz。過了截止頻率，每高 10 倍增益再掉 20 dB，所以 16 kHz 時約 −20 dB。', 'fc = 1 ÷ (2π × 1k × 100n) ≈ 1.6 kHz. Past cutoff the gain drops 20 dB per × 10, so about −20 dB at 16 kHz.'),
+      },
+    },
+  ],
   '1-4': [{
     title: L('帶通 = 高通 + 低通', 'Band-pass = high-pass + low-pass'),
     body: L('把電阻和電容的位置對調，就變成高通（擋低頻）。串一級高通、再串一級低通，中間留下一段通帶。兩個轉角頻率要分別落在要保留的頻率兩側。', 'Swap the resistor and capacitor and you get a high-pass (blocks lows). Chain a high-pass and a low-pass and a band remains in between. Put one corner on each side of the frequency you want to keep.'),

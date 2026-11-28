@@ -1,6 +1,7 @@
 // Player progress (stars per level). Stored in localStorage; the game works without it.
 import { create } from 'zustand';
-import { CHAPTERS } from '../levels';
+import { CHAPTERS, EVERY_LEVEL } from '../levels';
+import { prereqs } from '../levels/unlock';
 import type { AnyLevel } from '../levels/types';
 
 interface ProgressState {
@@ -64,24 +65,42 @@ export function chapterComplete(stars: Record<string, number>, chapterId: number
   return ch.levels.some((l) => l.skipTest && passed(stars, l.id)) || ch.levels.filter((l) => !optionalLevel(l)).every((l) => passed(stars, l.id));
 }
 
+/** A chapter is open once any of its levels is. */
 export function chapterUnlocked(stars: Record<string, number>, chapterId: number, all = false): boolean {
-  if (all || chapterId === CHAPTERS[0].id) return true;
-  const idx = CHAPTERS.findIndex((c) => c.id === chapterId);
-  return idx > 0 && chapterComplete(stars, CHAPTERS[idx - 1].id);
+  if (all) return true;
+  const ch = CHAPTERS.find((c) => c.id === chapterId);
+  return !!ch && ch.levels.some((l) => levelUnlocked(stars, l));
 }
 
-/** Levels unlock in order; a chapter's skip test is always open once the chapter is.
- *  A level also stays open once it or any later level of its chapter is passed (e.g. after a tutorial was inserted before it). */
+const satisfied = (stars: Record<string, number>, l: AnyLevel) => passed(stars, l.id) || chapterComplete(stars, l.chapter);
+
+/** Skill tree (levels/unlock.ts): a level opens when all its prerequisites are passed (or their chapters complete).
+ *  A chapter's skip test opens with the chapter's first level. A level also stays open once it or any later
+ *  level of its chapter is passed (e.g. after a tutorial was inserted before it). */
 export function levelUnlocked(stars: Record<string, number>, level: AnyLevel, all = false): boolean {
   if (all) return true;
-  if (!chapterUnlocked(stars, level.chapter)) return false;
-  const ch = CHAPTERS.find((c) => c.id === level.chapter)!;
+  const ch = CHAPTERS.find((c) => c.id === level.chapter);
+  if (!ch) return true; // custom levels
   const i = ch.levels.findIndex((l) => l.id === level.id);
-  return i === 0 || level.skipTest === true || ch.levels.slice(i - 1).some((l) => passed(stars, l.id)) || chapterComplete(stars, level.chapter);
+  if (ch.levels.slice(i).some((l) => passed(stars, l.id)) || chapterComplete(stars, level.chapter)) return true;
+  const open = (l: AnyLevel) => prereqs(l).every((p) => satisfied(stars, p));
+  if (open(level)) return true;
+  return !!level.skipTest && open(ch.levels[0]);
 }
 
-export function nextLevel(level: AnyLevel): AnyLevel | undefined {
-  const flat = CHAPTERS.flatMap((c) => c.levels);
-  const i = flat.findIndex((l) => l.id === level.id);
-  return i < 0 ? undefined : flat[i + 1]; // custom levels have no next level
+/** Levels that `after` opens and `before` did not. */
+export function newlyUnlocked(before: Record<string, number>, after: Record<string, number>): AnyLevel[] {
+  return EVERY_LEVEL.filter((l) => !passed(after, l.id) && levelUnlocked(after, l) && !levelUnlocked(before, l));
+}
+
+/** Where "next level" goes: the next open, unpassed level in book order (wrapping round), preferring
+ *  unfinished chapters; on the skill tree the following level in the list may still be locked. */
+export function nextLevel(level: AnyLevel, stars = useProgress.getState().stars, all = useProgress.getState().unlockAll): AnyLevel | undefined {
+  const i = EVERY_LEVEL.findIndex((l) => l.id === level.id);
+  if (i < 0) return undefined; // custom levels have no next level
+  if (all) return EVERY_LEVEL[i + 1];
+  const after = [...EVERY_LEVEL.slice(i + 1), ...EVERY_LEVEL.slice(0, i)];
+  const open = (l: AnyLevel) => !passed(stars, l.id) && levelUnlocked(stars, l, all);
+  return after.find((l) => open(l) && !l.skipTest && !chapterComplete(stars, l.chapter)) ?? after.find(open)
+    ?? (EVERY_LEVEL[i + 1] && levelUnlocked(stars, EVERY_LEVEL[i + 1], all) ? EVERY_LEVEL[i + 1] : undefined);
 }

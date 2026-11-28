@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { touchDay, trackPass, type Achievement } from '../game/achievements';
-import { nextLevel, useProgress } from '../game/progress';
+import { nextLevel, useProgress, newlyUnlocked } from '../game/progress';
 import { useT, type MessageKey } from '../i18n';
 import { maxStars } from '../levels/evaluate';
 import type { LayoutLevel, LayoutSpec } from '../levels/types';
@@ -19,6 +19,8 @@ import { LAYERS, LAYER, type Layout } from '../layout/types';
 import { Stars } from './BriefPanel';
 import { StaticSchematic } from './StaticSchematic';
 import { SuccessModal } from './SuccessModal';
+import { FormulaCard } from './FormulaCard';
+import type { AnyLevel } from '../levels/types';
 import { IntroCards, hasIntro, introSeen } from './IntroCards';
 import { NextLevelButton } from './NextLevelButton';
 import { GuidePanel } from './GuidePanel';
@@ -43,6 +45,7 @@ export function LayoutWorkbench({ level, onExit, onGoto }: { level: LayoutLevel;
   const [check, setCheck] = useState<{ r: LayoutCheck; version: number } | null>(null);
   const [focus, setFocus] = useState<number | null>(null);
   const [achv, setAchv] = useState<Achievement[]>([]);
+  const [opened, setOpened] = useState<AnyLevel[]>([]);
   const [tab, setTab] = useState<'ref' | 'drc' | 'lvs' | 'ex' | 'lde' | 'post' | 'yield'>('ref');
   const [running, setRunning] = useState(false);
   const [prog, setProg] = useState({ done: 0, total: 0 });
@@ -84,8 +87,10 @@ export function LayoutWorkbench({ level, onExit, onGoto }: { level: LayoutLevel;
     }
     touchDay();
     if (r.stars > 0) {
-      const before = useProgress.getState().stars[level.id] ?? 0;
+      const starsBefore = useProgress.getState().stars;
+      const before = starsBefore[level.id] ?? 0;
       progress.record(level.id, r.stars); setSuccess(r.stars);
+      setOpened(before === 0 ? newlyUnlocked(starsBefore, useProgress.getState().stars) : []);
       setAchv(trackPass({ levelId: level.id, earned: r.stars, max: maxStars(level), before, stars: useProgress.getState().stars }, true));
     } else sfx.fail();
   };
@@ -133,7 +138,7 @@ export function LayoutWorkbench({ level, onExit, onGoto }: { level: LayoutLevel;
       </li>
     );
   };
-  const next = nextLevel(level);
+  const next = nextLevel(level, progress.stars, progress.unlockAll);
   const heat: Heat | null = level.lde && showHeat && (level.lde.gx || level.lde.gy || (r && !stale))
     ? { gx: level.lde.gx ?? 0, gy: level.lde.gy ?? 0, tags: r && !stale ? r.ex.devices.map((d) => ({ x: (d.gate.x0 + d.gate.x1) / 2, y: (d.gate.y0 + d.gate.y1) / 2, text: `${((r.shifts[d.id]?.total ?? 0) * 1000).toFixed(2)} mV` })) : [] }
     : null;
@@ -170,6 +175,7 @@ export function LayoutWorkbench({ level, onExit, onGoto }: { level: LayoutLevel;
           <div className="mentor"><span className="avatar"><Mentor size={36} /></span><p>{L(level.story)}</p></div>
           <h3>{t('brief.objective')}</h3>
           <p className="objective">{L(level.objective)}</p>
+          <FormulaCard levelId={level.id} />
           {level.guide && <GuidePanel levelId={level.id} steps={level.guide} ctx={{ kind: 'lay', doc: st.doc, layer: st.layer, rulers: st.rulers.length, tool: st.tool.kind, editing: st.editing !== null, passed: (progress.stars[level.id] ?? 0) > 0 }} />}
           <h3>{t('brief.specs')} <span className="muted">★</span></h3>
           <ul className="specs">{level.specs.map((s, i) => specRow(s, r?.main[i]))}</ul>
@@ -253,7 +259,7 @@ export function LayoutWorkbench({ level, onExit, onGoto }: { level: LayoutLevel;
       <LayoutLabelPrompt />
       <PcellPrompt />
       {success !== null && (
-        <SuccessModal level={level} stars={success} hasNext={!!next} achv={achv} onStay={() => setSuccess(null)} onNext={() => { setSuccess(null); if (next) onGoto(next.id); }} />
+        <SuccessModal level={level} stars={success} hasNext={!!next} achv={achv} opened={opened} onStay={() => setSuccess(null)} onNext={() => { setSuccess(null); if (next) onGoto(next.id); }} onGo={(id) => { setSuccess(null); onGoto(id); }} />
       )}
     </div>
   );

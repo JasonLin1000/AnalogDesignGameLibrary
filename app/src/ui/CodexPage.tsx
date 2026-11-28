@@ -5,6 +5,7 @@ import { useProgress } from '../game/progress';
 import { useT } from '../i18n';
 import { CHAPTERS } from '../levels';
 import { maxStars } from '../levels/evaluate';
+import { FORMULAS } from '../levels/formulas';
 import { Stars } from './BriefPanel';
 import { Icon } from './Icon';
 
@@ -52,6 +53,7 @@ export function CodexPage({ onPlay }: { onPlay: (id: string) => void }) {
                   <span className="codex-tag">{l.id} · <Stars n={got} max={maxStars(l)} /></span>
                   <h4>{L(l.concept.title)}</h4>
                   <p>{L(l.concept.body)}</p>
+                  {FORMULAS[l.id] && <ul className="codex-formulas">{FORMULAS[l.id].map((f) => <li key={f.f} title={L(f.what)}><code className="formula">{f.f}</code></li>)}</ul>}
                 </article>
               ) : (
                 <button key={l.id} className="codex-card locked" onClick={() => onPlay(l.id)}>

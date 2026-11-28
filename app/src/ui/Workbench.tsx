@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { nextLevel, useProgress } from '../game/progress';
+import { nextLevel, useProgress, newlyUnlocked } from '../game/progress';
 import { useSession } from '../game/session';
 import { useT } from '../i18n';
 import { sfx } from '../game/sfx';
@@ -15,6 +15,7 @@ import { LabelPrompt, PropertyDialog } from './Dialogs';
 import { PartsPanel } from './PartsPanel';
 import { SandboxPanel, defaultSetup, setupToAnalyses, setupToSweep, type SandboxSetup } from './SandboxPanel';
 import { SuccessModal } from './SuccessModal';
+import type { AnyLevel } from '../levels/types';
 import { IntroCards, hasIntro, introSeen } from './IntroCards';
 import { NextLevelButton } from './NextLevelButton';
 import { StatusBar, Toolbar } from './Toolbar';
@@ -26,7 +27,7 @@ import { mosRegion } from '../sim/measure';
 import { isMos } from '../schematic/parts';
 import { maxStars } from '../levels/evaluate';
 
-export interface DesignReport { rec: Rec; prev?: Rec; improved: Metric[]; par?: number; achv: Achievement[] }
+export interface DesignReport { rec: Rec; prev?: Rec; improved: Metric[]; par?: number; achv: Achievement[]; opened: AnyLevel[] }
 
 const draftKey = (id: string) => `adg.draft.${id}`;
 function loadDraft(id: string): Schematic | null {
@@ -85,8 +86,10 @@ export function Workbench({ level, onExit, onGoto }: { level: Level | null; onEx
     }
     if (level && s.status === 'done' && s.score && s.score.stars === 0 && !useView.getState().live) sfx.fail();
     if (level && s.score && s.score.stars > 0) {
-      const before = useProgress.getState().stars[level.id] ?? 0;
+      const starsBefore = useProgress.getState().stars;
+      const before = starsBefore[level.id] ?? 0;
       progress.record(level.id, s.score.stars);
+      const opened = before === 0 ? newlyUnlocked(starsBefore, useProgress.getState().stars) : [];
       // design record: parts added, supply power, time since opening the level, simulations this visit
       const par = parParts(level);
       const rec: Rec = { parts: playerPartCount(level, ed.sch), power: s.result ? supplyPower(s.result) : undefined, time: (Date.now() - visit.current.t0) / 1000, sims: visit.current.sims };
@@ -98,7 +101,7 @@ export function Workbench({ level, onExit, onGoto }: { level: Level | null; onEx
         sims: visit.current.sims, fails: visit.current.fails, seconds: rec.time, live: useView.getState().live,
         swept: level.specs.some((sp) => sp.over === 'pvt' || sp.over === 'mc'), parts: rec.parts, par, improved: improved.length > 0,
       }, show);
-      setDesign({ rec, prev, improved, par, achv });
+      setDesign({ rec, prev, improved, par, achv, opened });
       if (show) setSuccess(s.score.stars);
     }
   };
@@ -122,7 +125,7 @@ export function Workbench({ level, onExit, onGoto }: { level: Level | null; onEx
     session.reset((level?.plots ?? []).map((p) => ({ ...p })));
   };
 
-  const next = level ? nextLevel(level) : undefined;
+  const next = level ? nextLevel(level, progress.stars, progress.unlockAll) : undefined;
 
   return (
     <div className="workbench">
@@ -134,7 +137,7 @@ export function Workbench({ level, onExit, onGoto }: { level: Level | null; onEx
       <div className="wb-main">
         {level ? <BriefPanel level={level} best={progress.stars[level.id] ?? 0} onIntro={hasIntro(level.id) ? () => setIntro(true) : undefined} /> : <SandboxPanel setup={setup} onChange={setSetup} />}
         <div className="wb-center">
-          <div className="canvas-wrap"><SchematicCanvas onRun={run} /></div>
+          <div className="canvas-wrap"><SchematicCanvas onRun={run} /><SelectionHint /></div>
           <StatusBar />
           <BottomPanel />
         </div>
@@ -146,8 +149,17 @@ export function Workbench({ level, onExit, onGoto }: { level: Level | null; onEx
       <LabelPrompt />
       {level && success !== null && (
         <SuccessModal level={level} stars={success} hasNext={!!next} design={design}
-          onStay={() => setSuccess(null)} onNext={() => { setSuccess(null); if (next) onGoto(next.id); }} />
+          onStay={() => setSuccess(null)} onNext={() => { setSuccess(null); if (next) onGoto(next.id); }} onGo={(id) => { setSuccess(null); onGoto(id); }} />
       )}
     </div>
   );
+}
+
+/** A one-line reminder of what can be done with the current selection (drag, arrows, copy). */
+function SelectionHint() {
+  const { t } = useT();
+  const n = useEditor((e) => e.selection.length);
+  const tool = useEditor((e) => e.tool.kind);
+  if (!n || tool !== 'select') return null;
+  return <p className="canvas-hint" aria-live="polite">{t('canvas.selHint', { n })}</p>;
 }

@@ -10,11 +10,12 @@ import type { AnyLevel } from '../levels/types';
 import { Stars } from './BriefPanel';
 import { Icon } from './Icon';
 import { IpStepper } from './IpStepper';
+import { SkillTree } from './SkillTree';
 
 /** The level the player should do next: the first open, unpassed level of the first unfinished chapter. */
 export function currentLevel(stars: Record<string, number>, all: boolean): AnyLevel | null {
   for (const ch of CHAPTERS) {
-    if (!chapterUnlocked(stars, ch.id, all)) break;
+    if (!chapterUnlocked(stars, ch.id, all)) continue; // chapters open out of order on the skill tree
     if (chapterComplete(stars, ch.id)) continue;
     const open = ch.levels.filter((l) => levelUnlocked(stars, l, all) && !passed(stars, l.id));
     return open.find((l) => !l.skipTest) ?? open[0] ?? null;
@@ -38,6 +39,8 @@ export function HomeScreen({ onPlay, onSandbox }: { onPlay: (id: string) => void
   const streak = liveStreak(achv.stats);
   const curCh = CHAPTERS.find((c) => c.id === curChapter)!;
   const test = curCh.levels.find((l) => l.skipTest);
+  // other paths the skill tree has opened, besides the current mission
+  const others = CHAPTERS.flatMap((c) => c.levels).filter((l) => l.id !== cur?.id && !l.skipTest && !passed(p.stars, l.id) && levelUnlocked(p.stars, l, p.unlockAll)).slice(0, 4);
 
   return (
     <main className="home">
@@ -59,6 +62,11 @@ export function HomeScreen({ onPlay, onSandbox }: { onPlay: (id: string) => void
                   <button className="link" onClick={() => onPlay(test.id)}><Icon name="skip" size={14} /> {t('home.skipTo', { id: test.id })}</button>
                 )}
               </div>
+              {!p.unlockAll && others.length > 0 && (
+                <p className="also-open"><span className="muted">{t('home.alsoOpen')}</span>
+                  {others.map((l) => <button key={l.id} className="path-chip" onClick={() => onPlay(l.id)}><span className="level-id">{l.id}</span> {L(l.title)}</button>)}
+                </p>
+              )}
             </>
           ) : (
             <>
@@ -83,6 +91,8 @@ export function HomeScreen({ onPlay, onSandbox }: { onPlay: (id: string) => void
           </span>
         </aside>
       </section>
+
+      <SkillTree current={cur?.id} onPlay={onPlay} />
 
       {/* ---------- chapter map ---------- */}
       <nav className="chapter-map" aria-label={t('home.map')}>

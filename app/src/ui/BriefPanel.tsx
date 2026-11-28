@@ -9,6 +9,7 @@ import type { Level, Spec } from '../levels/types';
 import { useEditor } from '../schematic/store';
 import { formatEng } from '../schematic/units';
 import { toCircuit } from '../schematic/connectivity';
+import { FormulaCard } from './FormulaCard';
 import { GuidePanel } from './GuidePanel';
 import { Icon, Mentor } from './Icon';
 import { IpStepper } from './IpStepper';
@@ -118,6 +119,7 @@ export function BriefPanel({ level, best, onIntro }: { level: Level; best: numbe
       </div>
       <h3>{t('brief.objective')}</h3>
       <p className="objective">{L(level.objective)}</p>
+      <FormulaCard levelId={level.id} />
       {level.guide && (
         <GuidePanel levelId={level.id} steps={level.guide} ctx={{ kind: 'sch', sch, start: level.start, circuit, simulated: s.status === 'done' || s.status === 'error', passed: best > 0 || (score?.stars ?? 0) > 0 }} />
       )}
