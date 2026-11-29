@@ -40,7 +40,7 @@ describe('boot camp', () => {
 
 describe('concept stories', () => {
   it('open the decks of the levels they teach, before any formula card', () => {
-    for (const [id, w] of [['0-1', 'concept-ohm'], ['1-2', 'concept-rc'], ['2-1', 'concept-diode'], ['2-3', 'concept-square']]) {
+    for (const [id, w] of [['0-1', 'concept-ohm'], ['1-2', 'concept-rc'], ['2-1', 'concept-diode'], ['2-3', 'concept-square'], ['1-1', 'concept-divider'], ['1-3', 'concept-db'], ['3-1', 'concept-mirror'], ['4-1', 'concept-diffpair'], ['5-1b', 'concept-pm'], ['6-1a', 'concept-bandgap'], ['7-1', 'concept-layers'], ['7-2', 'concept-contacts'], ['8-1', 'concept-centroid'], ['8-2', 'concept-wpe'], ['9-1', 'concept-wire'], ['10-1', 'concept-yield']]) {
       const first = INTROS[id]?.[0];
       expect(first?.fig && 'widget' in first.fig ? first.fig.widget : null, id).toBe(w);
     }

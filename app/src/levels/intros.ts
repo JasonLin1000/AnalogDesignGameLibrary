@@ -19,6 +19,8 @@ export type WidgetName = 'bode-rc' | 'water' | 'prefix' | 'power' | 'sine' | 'db
   | 'game-seesaw' | 'game-tug' | 'game-pole'
   | 'game-thermo' | 'game-parking' | 'game-symmetry' | 'game-line'
   | 'concept-ohm' | 'concept-rc' | 'concept-diode' | 'concept-square'
+  | 'concept-db' | 'concept-divider' | 'concept-mirror' | 'concept-diffpair' | 'concept-pm' | 'concept-bandgap'
+  | 'concept-layers' | 'concept-contacts' | 'concept-centroid' | 'concept-wpe' | 'concept-wire' | 'concept-yield'
   | 'pic-editor' | 'pic-prefix' | 'pic-series' | 'pic-db' | 'pic-bandpass' | 'pic-valve' | 'pic-expo' | 'pic-sluice' | 'pic-parabola' | 'pic-real'
   | 'pic-mirror' | 'pic-bias' | 'pic-follower' | 'pic-seesaw' | 'pic-mc' | 'pic-noise' | 'pic-spectrum' | 'pic-bandgap' | 'pic-ptat' | 'pic-loadstep'
   | 'pic-loop' | 'pic-drclvs' | 'pic-slope' | 'pic-longpipe' | 'pic-cookies' | 'pic-dcac' | 'ref-3-3' | 'ref-4-2' | 'ref-6-1' | 'ref-6-2';
@@ -601,6 +603,18 @@ const CONCEPTS: Record<string, Slide> = {
   '1-2': card('先看：裝水塔要多久', 'Watch first: how long the tank takes', '電阻是水龍頭、電容是水塔。看水位怎麼一開始很快、越滿越慢。', 'The resistor is the tap and the capacitor the tank. Watch the level rise fast at first, then slower and slower.', { widget: 'concept-rc' }),
   '2-1': card('先看：多推一點點，電流爆增', 'Watch first: a tiny push, a flood of current', '注意看：藍色的電壓幾乎沒動，橘色的電流卻一下子多了好多倍。', 'Watch closely: the blue voltage hardly moves, yet the orange current multiplies again and again.', { widget: 'concept-diode' }),
   '2-3': card('先看：電流是一個正方形', 'Watch first: the current is a square', '藍色是閘極多推了多少（Vov），橘色方格是電流。Vov 每多一格，電流會怎麼長？', 'Blue is how far past the threshold the gate is pushed (Vov); the orange squares are current. How does the current grow as Vov steps up?', { widget: 'concept-square' }),
+  '1-1': card('先看：只看比例的刀子', 'Watch first: a knife that only cares about ratios', '藍色是電壓，綠色是兩顆電阻。看刀子（out）落在哪裡：大小不重要，比例才重要。', 'Blue is voltage, green the two resistors. Watch where the knife (out) lands: size does not matter, the ratio does.', { widget: 'concept-divider' }),
+  '1-3': card('先看：乘法變加法', 'Watch first: multiplying turns into adding', '左邊的倍數越乘越大，右邊的 dB 卻只是一階一階往上加。', 'On the left the times keep multiplying; on the right the dB just climb one even step at a time.', { widget: 'concept-db' }),
+  '3-1': card('先看：寬度決定印多少', 'Watch first: width decides how much is printed', '綠色是電晶體的寬度，橘色是電流。右邊那顆越寬，印出來的電流越多。', 'Green is transistor width, orange is current. The wider the right one, the more current it prints.', { widget: 'concept-mirror' }),
+  '4-1': card('先看：電流往哪邊倒', 'Watch first: which way the current tips', '四塊橘色是固定的尾電流。看兩個輸入怎麼讓它往左或往右倒，以及兩邊一起變的時候會怎樣。', 'The four orange tiles are a fixed tail current. Watch how the two inputs tip it left or right, and what happens when both move together.', { widget: 'concept-diffpair' }),
+  '5-1b': card('先看：冷靜度', 'Watch first: how calm it is', '同一個放大器，只改相位邊限。看輸出從「晃個不停」到「穩但慢」。', 'The same amplifier with only the phase margin changing. Watch the output go from endless wobbling to steady but slow.', { widget: 'concept-pm' }),
+  '6-1a': card('先看：一條往下、一條往上', 'Watch first: one falls, one rises', '藍線越熱越低，橘線越熱越高。加得剛剛好，綠色的總和就會變成一條平線。', 'Blue falls with heat, orange rises. Add them in just the right amount and the green sum goes flat.', { widget: 'concept-bandgap' }),
+  '7-1': card('先看：電晶體是兩塊交叉的長方形', 'Watch first: a transistor is two crossing rectangles', '從電路圖走到晶片上真正的形狀。看一塊綠色和一條紅色交叉，就變成一顆電晶體。', 'From the schematic to real shapes on the chip. Watch a green rectangle and a red strip cross and become a transistor.', { widget: 'concept-layers' }),
+  '7-2': card('先看：層和層之間的電梯', 'Watch first: lifts between layers', '晶片是一層一層疊的。訊號要從底下爬到金屬層，每換一層都要搭一次「電梯」（接觸窗）。', 'A chip is stacked in layers. To climb from the bottom to metal, the signal takes a lift (a contact) at every change of layer.', { widget: 'concept-contacts' }),
+  '8-1': card('先看：誰離誰比較近', 'Watch first: who sits where', '背景的顏色代表晶片從左到右慢慢變。看三種排法，A 和 B 差多少。', 'The background colour is the chip drifting from left to right. Watch how much A and B differ in three arrangements.', { widget: 'concept-centroid' }),
+  '8-2': card('先看：離井邊遠一點', 'Watch first: keep away from the well edge', '虛線框是 N 井。看電晶體離邊緣越遠，Vth 被推高的量怎麼變小。', 'The dashed box is the N-well. Watch how much less Vth is pushed as the transistor moves away from the edge.', { widget: 'concept-wpe' }),
+  '9-1': card('先看：導線越長，延遲變「平方」', 'Watch first: longer wires, squared delay', '藍色是導線，橘色方格是延遲。導線每長一倍，延遲會怎麼長？', 'Blue is the wire, the orange squares are delay. As the wire grows, how does the delay grow?', { widget: 'concept-wire' }),
+  '10-1': card('先看：面積換穩定', 'Watch first: trading area for consistency', '綠色方格是電晶體的面積，橘色曲線是一大批晶片的分佈。面積越大，分佈越窄，合格的越多。', 'The green squares are transistor area, the orange curve is the spread over many chips. More area, a narrower spread, more chips pass.', { widget: 'concept-yield' }),
 };
 for (const [id, slide] of Object.entries(CONCEPTS)) (INTROS[id] ??= []).unshift(slide);
 

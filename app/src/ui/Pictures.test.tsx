@@ -11,3 +11,14 @@ describe('pictures', () => {
     }
   });
 });
+
+import { BandgapConcept, DbConcept, DiffPairConcept, DividerConcept, MirrorConcept, PmConcept } from './Concepts2';
+import { DiodeConcept, OhmConcept, RcConcept, SquareConcept } from './Concepts';
+import { CentroidConcept, ContactsConcept, LayersConcept, WireConcept, WpeConcept, YieldConcept } from './Concepts3';
+
+describe('concept stories', () => {
+  it('every concept story renders', () => {
+    for (const C of [OhmConcept, RcConcept, DiodeConcept, SquareConcept, DbConcept, DividerConcept, MirrorConcept, DiffPairConcept, PmConcept, BandgapConcept, LayersConcept, ContactsConcept, CentroidConcept, WpeConcept, WireConcept, YieldConcept])
+      expect(renderToString(createElement(C)).length).toBeGreaterThan(200);
+  });
+});

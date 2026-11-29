@@ -15,6 +15,8 @@ import { PoleGame, SeesawGame, TugGame } from './Games3';
 import { LineGame, ParkingGame, SymmetryGame, ThermoGame } from './Games4';
 import { DiodeConcept, OhmConcept, RcConcept, SquareConcept } from './Concepts';
 import { PICTURES } from './Pictures';
+import { BandgapConcept, DbConcept, DiffPairConcept, DividerConcept, MirrorConcept, PmConcept } from './Concepts2';
+import { CentroidConcept, ContactsConcept, LayersConcept, WireConcept, WpeConcept, YieldConcept } from './Concepts3';
 
 function Slider({ label, v, set, lo, hi, shown, step = 0.01 }: { label: string; v: number; set: (n: number) => void; lo: number; hi: number; shown: string; step?: number }) {
   return (
@@ -286,6 +288,18 @@ export const WIDGETS: Record<WidgetName, () => ReactElement> = {
   'concept-rc': RcConcept,
   'concept-diode': DiodeConcept,
   'concept-square': SquareConcept,
+  'concept-db': DbConcept,
+  'concept-divider': DividerConcept,
+  'concept-mirror': MirrorConcept,
+  'concept-diffpair': DiffPairConcept,
+  'concept-pm': PmConcept,
+  'concept-bandgap': BandgapConcept,
+  'concept-layers': LayersConcept,
+  'concept-contacts': ContactsConcept,
+  'concept-centroid': CentroidConcept,
+  'concept-wpe': WpeConcept,
+  'concept-wire': WireConcept,
+  'concept-yield': YieldConcept,
   ...PICTURES,
   water: WaterExplorer,
   prefix: PrefixGame,

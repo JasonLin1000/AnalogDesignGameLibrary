@@ -1081,3 +1081,8 @@ code.formula { font: 600 calc(13px * var(--fs)) var(--mono); color: var(--ink); 
 @media (prefers-reduced-motion: reduce) {
   .pic-gate, .pic-wiggle, .pic-tilt, .pic-scroll, .pic-jitter, .pic-area, .pic-step, .pic-drop, .pic-draw { animation: none; }
 }
+.cs-knife { stroke: var(--ink); stroke-width: 3; stroke-dasharray: 8 4; }
+.cs-curve { fill: none; stroke: var(--hue); stroke-width: 3.5; stroke-linecap: round; stroke-dasharray: 1400; animation: pic-draw 1.6s ease-out both; }
+.cs-curve.thick { stroke-width: 6; }
+@media (prefers-reduced-motion: reduce) { .cs-curve { animation: none; stroke-dasharray: none; } }
+.cs-band { fill: color-mix(in srgb, var(--ok) 14%, transparent); }

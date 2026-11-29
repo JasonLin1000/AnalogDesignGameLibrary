@@ -9,9 +9,9 @@ import { useT, type Localized } from '../i18n';
 import { Icon } from './Icon';
 
 const L = (zh: string, en: string): Localized => ({ 'zh-TW': zh, en });
-type Hue = 'a' | 'b' | 'c';
+export type Hue = 'a' | 'b' | 'c';
 
-interface Concept {
+export interface Concept {
   /** Frames the watch step cycles through (scene k = 1 … steps). */
   steps: number;
   scene: (k: number) => ReactNode;
@@ -23,7 +23,7 @@ interface Concept {
 
 const reduced = () => { try { return matchMedia('(prefers-reduced-motion: reduce)').matches; } catch { return false; } };
 
-function ConceptStory({ c }: { c: Concept }) {
+export function ConceptStory({ c }: { c: Concept }) {
   const { L: tr } = useT();
   const [phase, setPhase] = useState<'watch' | 'predict' | 'formula'>('watch');
   const [k, setK] = useState(1);
@@ -98,7 +98,7 @@ function ConceptStory({ c }: { c: Concept }) {
 // ---------------------------------------------------------------- shared drawing helpers
 
 /** A vertical stack of `n` unit blocks: linear growth you can count. */
-function Stack({ x, n, max, hue, label }: { x: number; n: number; max: number; hue: Hue; label: string }) {
+export function Stack({ x, n, max, hue, label }: { x: number; n: number; max: number; hue: Hue; label: string }) {
   const U = Math.min(26, 130 / max);
   return (
     <g>
