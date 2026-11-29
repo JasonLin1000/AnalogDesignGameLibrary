@@ -531,4 +531,12 @@ export const en: Record<keyof typeof zhTW, string> = {
   'dock.title': "Formulas",
   'dock.show': "Show this level's formulas on the canvas",
   'dock.hide': "Fold away the formula bar",
+  'hint.fold': "Fold the hints",
+  'hint.intro': "Try thinking it through first! Open them one at a time if you are really stuck; the first three cost no stars.",
+  'riddle.label': "Hidden achievement · riddle",
+  'riddle.found': "Hidden achievement · found!",
+  'riddle.quote': "“{r}”",
+  'riddle.tip': "This level hides an achievement. Guess what the riddle means and try it! Sometimes breaking things pays.",
+  'achv.riddles': "Level riddles",
+  'achv.riddlesIntro': "Every level hides an achievement, with only a riddle to go on. Found {n} / {total}.",
 };

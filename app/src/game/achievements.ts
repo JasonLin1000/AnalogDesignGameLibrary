@@ -5,10 +5,15 @@ import { CHAPTERS, EVERY_LEVEL } from '../levels';
 import { L } from '../levels/build';
 import { maxStars } from '../levels/evaluate';
 import { chapterComplete } from './progress';
+import { riddleId, riddleOf, RIDDLES, type LayCtx, type SimCtx } from './riddles';
 import { sfx } from './sfx';
 import { useToasts } from './toast';
 
-export interface Achievement { id: string; icon: string; title: Localized; desc: Localized; secret?: boolean }
+export interface Achievement {
+  id: string; icon: string; title: Localized; desc: Localized; secret?: boolean;
+  /** a level's hidden achievement: shown only as its riddle until found */
+  level?: string; riddle?: Localized;
+}
 
 export const ACHV_XP = 15;
 export const FINAL_LEVEL = '10-1';
@@ -38,6 +43,8 @@ export const ACHIEVEMENTS: Achievement[] = [
   { id: 'smoke', icon: 'smoke', secret: true, title: L('神奇的煙', 'Magic smoke'), desc: L('讓元件超過額定功率冒煙。電路靠的就是裡面的煙！', 'Push a part past its power rating. Circuits run on the smoke inside!') },
   { id: 'pyro', icon: 'smoke', secret: true, title: L('縱火犯', 'Arsonist'), desc: L('累計燒掉 10 個元件。', 'Burn out 10 parts in total.') },
   { id: 'night', icon: 'moon', secret: true, title: L('夜貓子', 'Night owl'), desc: L('在凌晨 0–5 點跑模擬。', 'Simulate between midnight and 5 a.m.') },
+  // one riddle per level (game/riddles.ts)
+  ...RIDDLES.map((r): Achievement => ({ id: riddleId(r.level), icon: r.icon, title: r.title, desc: r.desc, secret: true, level: r.level, riddle: r.riddle })),
 ];
 
 interface Stats { sims: number; burns: number; nudges: number; streak: number; bestStreak: number; lastDay: string }
@@ -153,4 +160,16 @@ export function trackBurn(n: number) {
 export function trackNudge() {
   const st = bump((x) => ({ nudges: x.nudges + 1 }));
   if (st.nudges >= 30) unlock('tweaker');
+}
+
+/** A level's riddle, checked after every simulation of that level. */
+export function trackRiddleSim(levelId: string, c: SimCtx) {
+  const r = riddleOf(levelId);
+  try { if (r?.sim?.(c)) unlock(riddleId(levelId)); } catch { /* a check must never break a run */ }
+}
+
+/** A layout level's riddle, checked after every DRC/LVS check. */
+export function trackRiddleLay(levelId: string, c: LayCtx) {
+  const r = riddleOf(levelId);
+  try { if (r?.lay?.(c)) unlock(riddleId(levelId)); } catch { /* ignore */ }
 }

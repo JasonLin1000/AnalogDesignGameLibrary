@@ -529,4 +529,12 @@ export const zhTW = {
   'dock.title': "公式",
   'dock.show': "在畫布上顯示這一關的公式",
   'dock.hide': "收起公式列",
+  'hint.fold': "收起提示",
+  'hint.intro': "先自己想想看！真的卡住再一個一個打開，前三個不影響星星。",
+  'riddle.label': "隱藏成就 · 謎語",
+  'riddle.found': "隱藏成就 · 找到了！",
+  'riddle.quote': "「{r}」",
+  'riddle.tip': "這一關藏著一個成就。猜猜謎語在說什麼，試試看！做錯事有時候也有收穫。",
+  'achv.riddles': "關卡謎語",
+  'achv.riddlesIntro': "每一關都藏著一個成就，只給你一句謎語。找到 {n} / {total} 個。",
 };

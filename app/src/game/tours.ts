@@ -20,9 +20,9 @@ export const TOURS: Record<TourId, TourStep[]> = {
   ],
   bench: [
     { target: null, text: L('這是你的工作台。我們一格一格看，每一區都有自己的工作。', 'This is your workbench. Let\'s go through it one area at a time.') },
-    { target: 'mission', text: L('任務卡：這一關要做什麼、怎樣算成功。忘記了就點它打開。', 'The mission card: what to build and how to win. Click it whenever you forget.') },
     { target: 'cards', text: L('教學小卡：用圖和小遊戲講解這一關的觀念，隨時可以再看。', 'Tutorial cards: the level\'s idea explained with pictures and small games. Reopen them any time.') },
     { target: 'formulas', text: L('公式小抄：這一關會用到的公式，一直放在這裡，不用背。', 'The formula sheet: the formulas this level needs, always here, no memorising.') },
+    { target: 'mission', text: L('任務卡：這一關要做什麼、怎樣算成功。忘記了就點它打開。下面的規格表就是過關條件。', 'The mission card: what to build and how to win. Click it whenever you forget; the specs below it are the pass conditions.') },
     { target: 'parts', text: L('零件庫：點一個零件，再點中間的畫布就能放下。數字是這一關最多能用幾個。', 'The parts panel: click a part, then click the canvas to drop it. The number is how many you may use.') },
     { target: 'canvas', text: L('畫布：在這裡擺零件、拉線。腳位碰在一起就算接上。滾輪縮放，拖曳空白處可以移動畫面。', 'The canvas: place parts and draw wires here. Touching pins connect. Scroll to zoom and drag empty space to pan.') },
     { target: 'toolbar', text: L('工具列：拉線、旋轉、刪除、復原……把滑鼠停在按鈕上會顯示快捷鍵。', 'The toolbar: wire, rotate, delete, undo… Hover a button to see its shortcut key.') },
@@ -30,7 +30,7 @@ export const TOURS: Record<TourId, TourStep[]> = {
     { target: 'run', text: L('接好了就按「模擬」！電腦會真的計算你的電路。', 'When it\'s wired, press Simulate! The computer really works out your circuit.') },
     { target: 'specs', text: L('規格表：模擬後，達成的會變成綠色勾勾。全部打勾就過關，拿到星星。', 'The specs: after simulating, the ones you meet turn into green ticks. Tick them all to pass and earn stars.') },
     { target: 'results', text: L('下方會畫出波形和數值，看看電路實際上做了什麼。', 'Waveforms and numbers show up down here, so you can see what your circuit actually did.') },
-    { target: 'hints', text: L('卡住了？提示一次給一點，前三個隨便看。卡太久的話，提示按鈕會慢慢發亮提醒你。', 'Stuck? Hints come one at a time, and the first three are free. If you\'re stuck for a while, the hint button glows.') },
+    { target: 'hints', text: L('卡住了？右下角的提示一次給一點，前三個隨便看。卡太久的話，提示按鈕會慢慢發亮提醒你。', 'Stuck? The hints in the bottom-right corner come one at a time, and the first three are free. If you\'re stuck for a while, the hint button glows.') },
     { target: 'redo', text: L('想從頭再來，就按「重做這一關」。好了，開始動手吧！', 'To start over, press "Redo this level". Now go build something!') },
   ],
   results: [
@@ -46,7 +46,7 @@ export const TOURS: Record<TourId, TourStep[]> = {
     { target: 'canvas', text: L('畫布：滾輪縮放，按 F 讓整個佈局剛好塞進畫面。', 'The canvas: scroll to zoom, press F to fit the whole layout.') },
     { target: 'run', text: L('畫好了就按「檢查」：DRC 檢查有沒有違反工廠規則，LVS 檢查接法對不對。', 'When done, press Check: DRC looks for broken factory rules and LVS checks the wiring.') },
     { target: 'results', text: L('檢查結果在這裡。有錯誤的話，點一下就會在畫布上標出位置。', 'Results appear here. Click an error to see where it is on the canvas.') },
-    { target: 'hints', text: L('卡住了一樣可以看提示，最後一層會把參考答案疊在畫面上。', 'Hints work the same way; the last tier overlays the reference layout on the canvas.') },
+    { target: 'hints', text: L('卡住了一樣可以看右下角的提示，最後一層會把參考答案疊在畫面上。', 'Hints in the bottom-right corner work the same way; the last tier overlays the reference layout on the canvas.') },
   ],
 };
 

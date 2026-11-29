@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { touchDay, trackPass, type Achievement } from '../game/achievements';
+import { touchDay, trackPass, trackRiddleLay, type Achievement } from '../game/achievements';
 import { nextLevel, useProgress, newlyUnlocked } from '../game/progress';
 import { useT, type MessageKey } from '../i18n';
 import { maxStars } from '../levels/evaluate';
@@ -27,6 +27,7 @@ import { useTour } from '../game/tours';
 import { assisted } from '../levels/demo';
 import { HintLadder, PeekBadge } from './HintLadder';
 import { MissionPin } from './MissionCard';
+import { RiddleChip } from './RiddleChip';
 import { CalcButton, Calculator } from './Calculator';
 import { FormulaDock } from './FormulaDock';
 import { MISSIONS } from '../levels/missions';
@@ -68,6 +69,9 @@ export function LayoutWorkbench({ level, onExit, onGoto }: { level: LayoutLevel;
   const answerLayout = useMemo(() => [...level.solutions].filter((x) => x.stars >= 1).sort((a, b) => a.stars - b.stars)[0]?.layout ?? null, [level]);
   const [intro, setIntro] = useState(false);
   const fitRef = useRef<() => void>(() => {});
+  // checks this visit (the 10-1 riddle wants a clean first check)
+  const checks = useRef(0);
+  useEffect(() => { checks.current = 0; }, [level.id, redo]);
 
   useEffect(() => {
     st.load(loadDraft(level.id) ?? level.start, { pcells: level.pcells });
@@ -110,6 +114,8 @@ export function LayoutWorkbench({ level, onExit, onGoto }: { level: LayoutLevel;
       } finally { setRunning(false); }
     }
     touchDay();
+    checks.current++;
+    trackRiddleLay(level.id, { doc, r, checks: checks.current });
     if (r.stars > 0) {
       const starsBefore = useProgress.getState().stars;
       const before = starsBefore[level.id] ?? 0;
@@ -199,9 +205,12 @@ export function LayoutWorkbench({ level, onExit, onGoto }: { level: LayoutLevel;
         <aside className="brief" aria-label={t('brief.title')}>
           <div className="brief-head"><span className="level-id">{level.id}</span><h2>{L(level.title)}</h2><Stars n={progress.stars[level.id] ?? 0} max={maxStars(level)} /><PeekBadge levelId={level.id} /></div>
           {<button data-tour="cards" className="intro-btn" onClick={() => setIntro(true)}><Icon name="cards" size={15} /> {t('intro.open')}</button>}
-          <div className="mentor"><span className="avatar"><Mentor size={36} /></span><p>{L(level.story)}</p></div>
+          <section className="brief-group brief-coach">
+            <div className="mentor"><span className="avatar"><Mentor size={36} /></span><p>{L(level.story)}</p></div>
+            <FormulaCard levelId={level.id} />
+          </section>
+          <section className="brief-group brief-task">
           <MissionPin level={level} />
-          <FormulaCard levelId={level.id} />
           {level.guide && <GuidePanel levelId={level.id} steps={level.guide} ctx={{ kind: 'lay', doc: st.doc, layer: st.layer, rulers: st.rulers.length, tool: st.tool.kind, editing: st.editing !== null, passed: (progress.stars[level.id] ?? 0) > 0 }} />}
           <h3>{t('brief.specs')} <span className="muted">★</span></h3>
           <ul className="specs" data-tour="specs">{level.specs.map((s, i) => specRow(s, r?.main[i]))}</ul>
@@ -211,7 +220,8 @@ export function LayoutWorkbench({ level, onExit, onGoto }: { level: LayoutLevel;
           ))}
           <p className="note">{t('lay.areaNow', { a: layoutArea(st.doc).toFixed(2) })}</p>
           {stale && <p className="note">{t('brief.stale')}</p>}
-          <h3>{t('brief.hints')}</h3>
+          <RiddleChip levelId={level.id} />
+          </section>
           <HintLadder levelId={level.id} resetKey={redo} hints={level.hints} version={st.version} run={run} paused={intro || success !== null} solved={(progress.stars[level.id] ?? 0) > 0}
             answer={answerLayout ? () => (
               <div className="show-me">
@@ -234,6 +244,7 @@ export function LayoutWorkbench({ level, onExit, onGoto }: { level: LayoutLevel;
           <div className="canvas-wrap lay-wrap" data-tour="canvas">
             <LayoutCanvas violations={r && !stale ? r.violations : []} focus={focus} highlight={hl} heat={heat} onNetPick={pickNet} onFit={(f) => { fitRef.current = f; }} answer={overlay ? answerLayout : null} />
             <FormulaDock levelId={level.id} />
+            <div id="hint-slot" />
           </div>
           <div className="statusbar">
             <span className="prompt">{prompt}</span>

@@ -5,6 +5,7 @@ import { circuitToSchematic } from '../levels/autoplace';
 import { answerOf, demoStep } from '../levels/demo';
 import { HintLadder, PeekBadge } from './HintLadder';
 import { MissionPin } from './MissionCard';
+import { RiddleChip } from './RiddleChip';
 import { PARTS } from '../schematic/parts';
 import { useSession } from '../game/session';
 import { useT, type MessageKey } from '../i18n';
@@ -122,12 +123,15 @@ export function BriefPanel({ level, best, onIntro, paused }: { level: Level; bes
       </div>
       {level.part && <IpStepper levelId={level.id} part={level.part} onGo={(id) => { location.hash = `level/${id}`; }} />}
       {onIntro && <button data-tour="cards" className="intro-btn" onClick={onIntro}><Icon name="cards" size={15} /> {t('intro.open')}</button>}
-      <div className="mentor">
-        <span className="avatar"><Mentor size={36} /></span>
-        <p><Glossed text={L(level.story)} /></p>
-      </div>
+      <section className="brief-group brief-coach">
+        <div className="mentor">
+          <span className="avatar"><Mentor size={36} /></span>
+          <p><Glossed text={L(level.story)} /></p>
+        </div>
+        <FormulaCard levelId={level.id} />
+      </section>
+      <section className="brief-group brief-task">
       <MissionPin level={level} />
-      <FormulaCard levelId={level.id} />
       {level.guide && (
         <GuidePanel levelId={level.id} steps={level.guide} ctx={{ kind: 'sch', sch, start: level.start, circuit, simulated: s.status === 'done' || s.status === 'error', passed: best > 0 || (score?.stars ?? 0) > 0 }} />
       )}
@@ -147,8 +151,9 @@ export function BriefPanel({ level, best, onIntro, paused }: { level: Level; bes
       {stale && s.status === 'done' && <p className="note">{t('brief.stale')}</p>}
 
       <Diagnostics />
+      <RiddleChip levelId={level.id} />
+      </section>
 
-      <h3>{t('brief.hints')}</h3>
       <HintLadder levelId={level.id} hints={level.hints} answer={answerOf(level) ? () => <SchematicAnswer level={level} /> : null}
         version={version} run={run} paused={!!paused} solved={best > 0 || (score?.stars ?? 0) > 0} />
       <TeacherTools level={level} />

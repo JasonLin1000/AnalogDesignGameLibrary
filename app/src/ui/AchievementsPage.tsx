@@ -19,6 +19,9 @@ export function AchievementsPage() {
   const best = useRecords((r) => r.best);
   const got = ACHIEVEMENTS.filter((a) => unlocked[a.id]).length;
   const levels = EVERY_LEVEL.filter((l) => best[l.id]);
+  const general = ACHIEVEMENTS.filter((a) => !a.level);
+  const riddles = ACHIEVEMENTS.filter((a) => a.level);
+  const foundRiddles = riddles.filter((a) => unlocked[a.id]).length;
   return (
     <main className="home achv-page">
       <section className="hero">
@@ -32,7 +35,7 @@ export function AchievementsPage() {
         <div className="stat"><Icon name="smoke" size={20} /><b>{stats.burns}</b><span>{t('achv.burns')}</span></div>
       </section>
       <ul className="achv-grid">
-        {ACHIEVEMENTS.map((a) => {
+        {general.map((a) => {
           const on = !!unlocked[a.id];
           const hide = !on && a.secret;
           return (
@@ -47,6 +50,26 @@ export function AchievementsPage() {
           );
         })}
       </ul>
+      <section className="chapter">
+        <header><h2>{t('achv.riddles')}</h2></header>
+        <p className="note">{t('achv.riddlesIntro', { n: foundRiddles, total: riddles.length })}</p>
+        <ul className="achv-grid riddle-grid">
+          {riddles.map((a) => {
+            const on = !!unlocked[a.id];
+            return (
+              <li key={a.id} className={`achv ${on ? 'on' : 'off'}`}>
+                <span className="achv-icon"><Icon name={on ? a.icon : 'lock'} size={22} /></span>
+                <span className="achv-text">
+                  <span className="level-id">{a.level}</span>
+                  <strong>{on ? L(a.title) : t('riddle.quote', { r: L(a.riddle!) })}</strong>
+                  <span>{on ? L(a.desc) : L(EVERY_LEVEL.find((l) => l.id === a.level)?.title ?? a.title)}</span>
+                  {on && <span className="achv-date">{new Date(unlocked[a.id]).toLocaleDateString()}</span>}
+                </span>
+              </li>
+            );
+          })}
+        </ul>
+      </section>
       <section className="chapter">
         <header><h2>{t('rec2.title')}</h2></header>
         {levels.length === 0 ? <p className="note">{t('rec2.empty')}</p> : (

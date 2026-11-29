@@ -26,9 +26,9 @@ import { FormulaDock } from './FormulaDock';
 import { MISSIONS } from '../levels/missions';
 import { StatusBar, Toolbar } from './Toolbar';
 import { Icon } from './Icon';
-import { trackPass, trackSim, type Achievement } from '../game/achievements';
+import { trackPass, trackRiddleSim, trackSim, type Achievement } from '../game/achievements';
 import { parParts, playerPartCount, useRecords, type Metric, type Rec } from '../game/records';
-import { supplyPower } from '../sim/heat';
+import { circuitHeat, supplyPower } from '../sim/heat';
 import { mosRegion } from '../sim/measure';
 import { isMos } from '../schematic/parts';
 import { maxStars } from '../levels/evaluate';
@@ -93,6 +93,7 @@ export function Workbench({ level, onExit, onGoto }: { level: Level | null; onEx
       const res = s.result;
       const saturated = res.circuit.parts.some((p) => { if (!isMos(p.kind)) return false; try { return mosRegion(res, p.name) === 2; } catch { return false; } });
       trackSim({ sandbox: !level, saturated });
+      if (level) trackRiddleSim(level.id, { res, heat: circuitHeat(res), score: s.score });
     }
     if (level && s.status === 'done' && s.score && s.score.stars === 0) visit.current.fails++;
     // first run that did not pass (a pass opens the success window instead): explain the results
@@ -156,7 +157,7 @@ export function Workbench({ level, onExit, onGoto }: { level: Level | null; onEx
       <div className="wb-main">
         {level ? <BriefPanel key={`${level.id}-${redo}`} level={level} best={progress.stars[level.id] ?? 0} onIntro={hasIntro(level.id) ? () => setIntro(true) : undefined} paused={intro || success !== null} /> : <SandboxPanel setup={setup} onChange={setSetup} />}
         <div className="wb-center">
-          <div className="canvas-wrap" data-tour="canvas"><SchematicCanvas onRun={run} /><SelectionHint /><FormulaDock levelId={level?.id} /></div>
+          <div className="canvas-wrap" data-tour="canvas"><SchematicCanvas onRun={run} /><SelectionHint /><FormulaDock levelId={level?.id} /><div id="hint-slot" /></div>
           <StatusBar />
           <BottomPanel />
         </div>
