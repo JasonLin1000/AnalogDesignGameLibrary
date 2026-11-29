@@ -522,4 +522,11 @@ export const zhTW = {
   'set.toursHelp': "讓首頁、工作台和佈局的導覽下次再自動出現一次。",
   'set.toursBtn': "重設所有導覽",
   'set.toursReset': "好了，導覽會再出現一次。",
+  'chip.tag': "本章晶片",
+  'chip.aria': "晶片已點亮 {n} / {of} 塊",
+  'chip.progress': "已點亮 {n} / {of} 塊",
+  'chip.done': "晶片完成！",
+  'dock.title': "公式",
+  'dock.show': "在畫布上顯示這一關的公式",
+  'dock.hide': "收起公式列",
 };

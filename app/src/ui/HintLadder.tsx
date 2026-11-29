@@ -7,7 +7,8 @@ import { useStuck } from '../game/stuck';
 import { useT, type Localized } from '../i18n';
 import { assisted } from '../levels/demo';
 import { Glossed } from './Glossary';
-import { Icon } from './Icon';
+import { Icon, Mentor } from './Icon';
+import { mentorLine } from '../game/mentor';
 import { Modal } from './Dialogs';
 
 export function HintLadder({ levelId, resetKey, hints, answer, version, run, paused, solved }: {
@@ -38,6 +39,9 @@ export function HintLadder({ levelId, resetKey, hints, answer, version, run, pau
       <ol className="hints">
         {hints.slice(0, shown).map((h, i) => <li key={i}><Glossed text={L(h)} /></li>)}
       </ol>
+      {glow && (
+        <p className="mentor-nudge" role="status"><span className="avatar"><Mentor size={26} /></span> {L(mentorLine('stuck', shown + levelId.length))}</p>
+      )}
       {shown < hints.length && (
         <button className={`hint-btn${glow ? ' nudge' : ''}`} onClick={() => setShown(shown + 1)} title={glow ? t('hint.nudge') : undefined}>
           <Icon name="hint" size={15} /> {t('brief.showHint', { n: shown + 1, total: hints.length + (answer ? 1 : 0) })}

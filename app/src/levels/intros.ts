@@ -17,7 +17,11 @@ export type WidgetName = 'bode-rc' | 'water' | 'prefix' | 'power' | 'sine' | 'db
   | 'stack' | 'mos-top' | 'centroid' | 'wire-rc' | 'irdrop' | 'yield'
   | 'game-plumber' | 'game-cake' | 'game-tower' | 'game-door' | 'game-gate' | 'game-copier'
   | 'game-seesaw' | 'game-tug' | 'game-pole'
-  | 'game-thermo' | 'game-parking' | 'game-symmetry' | 'game-line';
+  | 'game-thermo' | 'game-parking' | 'game-symmetry' | 'game-line'
+  | 'concept-ohm' | 'concept-rc' | 'concept-diode' | 'concept-square'
+  | 'pic-editor' | 'pic-prefix' | 'pic-series' | 'pic-db' | 'pic-bandpass' | 'pic-valve' | 'pic-expo' | 'pic-sluice' | 'pic-parabola' | 'pic-real'
+  | 'pic-mirror' | 'pic-bias' | 'pic-follower' | 'pic-seesaw' | 'pic-mc' | 'pic-noise' | 'pic-spectrum' | 'pic-bandgap' | 'pic-ptat' | 'pic-loadstep'
+  | 'pic-loop' | 'pic-drclvs' | 'pic-slope' | 'pic-longpipe' | 'pic-cookies' | 'pic-dcac' | 'ref-3-3' | 'ref-4-2' | 'ref-6-1' | 'ref-6-2';
 
 /** A multiple-choice concept check; the explanation shows after any answer. */
 export interface Quiz { options: Localized[]; answer: number; explain: Localized }
@@ -591,6 +595,15 @@ for (const [id, slide] of Object.entries(GAMES)) {
 for (const [id, slide] of Object.entries(QUIZZES)) (INTROS[id] ??= []).push(slide);
 for (const [id, slide] of Object.entries(INTUITION)) (INTROS[id] ??= []).unshift(slide);
 
+// concept stories open the deck: watch the idea, predict it, then meet the formula
+const CONCEPTS: Record<string, Slide> = {
+  '0-1': card('先看：推力、阻力和流量', 'Watch first: push, obstacle and flow', '先別管公式。看動畫：藍色是電壓（推力），綠色是電阻（阻力），橘色小球是電流。', 'Forget the formula for now. Watch: blue is voltage (the push), green is resistance (the obstacle), the orange balls are current.', { widget: 'concept-ohm' }),
+  '1-2': card('先看：裝水塔要多久', 'Watch first: how long the tank takes', '電阻是水龍頭、電容是水塔。看水位怎麼一開始很快、越滿越慢。', 'The resistor is the tap and the capacitor the tank. Watch the level rise fast at first, then slower and slower.', { widget: 'concept-rc' }),
+  '2-1': card('先看：多推一點點，電流爆增', 'Watch first: a tiny push, a flood of current', '注意看：藍色的電壓幾乎沒動，橘色的電流卻一下子多了好多倍。', 'Watch closely: the blue voltage hardly moves, yet the orange current multiplies again and again.', { widget: 'concept-diode' }),
+  '2-3': card('先看：電流是一個正方形', 'Watch first: the current is a square', '藍色是閘極多推了多少（Vov），橘色方格是電流。Vov 每多一格，電流會怎麼長？', 'Blue is how far past the threshold the gate is pushed (Vov); the orange squares are current. How does the current grow as Vov steps up?', { widget: 'concept-square' }),
+};
+for (const [id, slide] of Object.entries(CONCEPTS)) (INTROS[id] ??= []).unshift(slide);
+
 // The last step of each IP track opens with a recap of the parts.
 const ASSEMBLE: Record<string, Slide> = {
   '5-1': {
@@ -614,3 +627,43 @@ const ASSEMBLE: Record<string, Slide> = {
   },
 };
 for (const [id, slide] of Object.entries(ASSEMBLE)) (INTROS[id] ??= []).unshift(slide);
+
+// a picture for every card that was text only, found by level and title
+const PICS: [string, string, WidgetName][] = [
+  ['0-0', '這是你的電路圖編輯器', 'pic-editor'],
+  ['0-1', '單位字首', 'pic-prefix'],
+  ['0-3', '串聯與並聯', 'pic-series'],
+  ['1-3', 'dB：用加法表示倍數', 'pic-db'],
+  ['1-4', '帶通 = 高通 + 低通', 'pic-bandpass'],
+  ['2-1', '先想像：單向閥', 'pic-valve'],
+  ['2-1', '二極體：指數型的元件', 'pic-expo'],
+  ['2-2', '先想像：水閘', 'pic-sluice'],
+  ['2-3', '平方律', 'pic-parabola'],
+  ['2-4', '真實的電晶體：SKY130', 'pic-real'],
+  ['3-1', '先想像：影印機', 'pic-mirror'],
+  ['3-2', '先想像：輕輕搖水閘', 'pic-bias'],
+  ['3-3', '先想像：跟班', 'pic-follower'],
+  ['3-3', '源極隨耦器', 'ref-3-3'],
+  ['4-1', '先想像：蹺蹺板', 'pic-seesaw'],
+  ['4-2', '接線檢查清單', 'ref-4-2'],
+  ['4-3', 'Monte Carlo：隨機不匹配', 'pic-mc'],
+  ['5-1', 'Miller 補償與相位邊限', 'ringing'],
+  ['5-2', '先想像：收音機的嘶嘶聲', 'pic-noise'],
+  ['5-2', '雜訊', 'pic-spectrum'],
+  ['6-1', '第 3 步：CTAT + PTAT', 'ref-6-1'],
+  ['6-1', '能隙參考電壓：讓溫度互相抵消', 'pic-bandgap'],
+  ['6-2', '第 3 步：組合並面對負載步階', 'ref-6-2'],
+  ['6-2', '負載步階', 'pic-loadstep'],
+  ['6-1a', '能隙參考電壓：三步完成', 'pic-bandgap'],
+  ['6-1b', '第 2 步：PTAT', 'pic-ptat'],
+  ['6-2b', '先想像：自動調溫', 'pic-loop'],
+  ['7-0', 'DRC 與 LVS', 'pic-drclvs'],
+  ['7-1', '先想像：一層一層的蛋糕', 'stack'],
+  ['8-1', '先想像：斜坡上的賽跑', 'pic-slope'],
+  ['9-1', '先想像：很長的水管', 'pic-longpipe'],
+  ['10-1', '先想像：做一千片餅乾', 'pic-cookies'],
+];
+for (const [id, title, widget] of PICS) {
+  const s = INTROS[id]?.find((x) => x.title['zh-TW'] === title);
+  if (s && !s.fig) s.fig = { widget };
+}

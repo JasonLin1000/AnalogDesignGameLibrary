@@ -37,3 +37,19 @@ describe('boot camp', () => {
     for (const g of GLOSSARY) if (g.lesson) expect(LESSONS.some((l) => l.id === g.lesson), g.id).toBe(true);
   });
 });
+
+describe('concept stories', () => {
+  it('open the decks of the levels they teach, before any formula card', () => {
+    for (const [id, w] of [['0-1', 'concept-ohm'], ['1-2', 'concept-rc'], ['2-1', 'concept-diode'], ['2-3', 'concept-square']]) {
+      const first = INTROS[id]?.[0];
+      expect(first?.fig && 'widget' in first.fig ? first.fig.widget : null, id).toBe(w);
+    }
+  });
+});
+
+describe('every card shows something', () => {
+  it('each non-quiz card in every deck and lesson has a picture, widget or game', () => {
+    const decks = [...Object.entries(INTROS), ...LESSONS.map((l) => [l.id, l.slides] as const)];
+    for (const [id, deck] of decks) deck.forEach((s, i) => { if (!s.quiz) expect(s.fig, `${id} card ${i + 1}: ${s.title.en}`).toBeDefined(); });
+  });
+});

@@ -22,6 +22,7 @@ import { NextLevelButton } from './NextLevelButton';
 import { forgetLevel } from '../game/backup';
 import { useTour } from '../game/tours';
 import { Calculator } from './Calculator';
+import { FormulaDock } from './FormulaDock';
 import { MISSIONS } from '../levels/missions';
 import { StatusBar, Toolbar } from './Toolbar';
 import { Icon } from './Icon';
@@ -155,7 +156,7 @@ export function Workbench({ level, onExit, onGoto }: { level: Level | null; onEx
       <div className="wb-main">
         {level ? <BriefPanel key={`${level.id}-${redo}`} level={level} best={progress.stars[level.id] ?? 0} onIntro={hasIntro(level.id) ? () => setIntro(true) : undefined} paused={intro || success !== null} /> : <SandboxPanel setup={setup} onChange={setSetup} />}
         <div className="wb-center">
-          <div className="canvas-wrap" data-tour="canvas"><SchematicCanvas onRun={run} /><SelectionHint /></div>
+          <div className="canvas-wrap" data-tour="canvas"><SchematicCanvas onRun={run} /><SelectionHint /><FormulaDock levelId={level?.id} /></div>
           <StatusBar />
           <BottomPanel />
         </div>

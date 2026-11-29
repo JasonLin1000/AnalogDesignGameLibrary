@@ -13,6 +13,8 @@ import { CakeGame, PlumberGame, TowerGame } from './Games';
 import { CopierGame, DoorGame, GateGame } from './Games2';
 import { PoleGame, SeesawGame, TugGame } from './Games3';
 import { LineGame, ParkingGame, SymmetryGame, ThermoGame } from './Games4';
+import { DiodeConcept, OhmConcept, RcConcept, SquareConcept } from './Concepts';
+import { PICTURES } from './Pictures';
 
 function Slider({ label, v, set, lo, hi, shown, step = 0.01 }: { label: string; v: number; set: (n: number) => void; lo: number; hi: number; shown: string; step?: number }) {
   return (
@@ -280,6 +282,11 @@ export const WIDGETS: Record<WidgetName, () => ReactElement> = {
   'game-parking': ParkingGame,
   'game-symmetry': SymmetryGame,
   'game-line': LineGame,
+  'concept-ohm': OhmConcept,
+  'concept-rc': RcConcept,
+  'concept-diode': DiodeConcept,
+  'concept-square': SquareConcept,
+  ...PICTURES,
   water: WaterExplorer,
   prefix: PrefixGame,
   power: PowerExplorer,

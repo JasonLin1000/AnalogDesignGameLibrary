@@ -28,6 +28,7 @@ import { assisted } from '../levels/demo';
 import { HintLadder, PeekBadge } from './HintLadder';
 import { MissionPin } from './MissionCard';
 import { CalcButton, Calculator } from './Calculator';
+import { FormulaDock } from './FormulaDock';
 import { MISSIONS } from '../levels/missions';
 import { NextLevelButton } from './NextLevelButton';
 import { GuidePanel } from './GuidePanel';
@@ -232,6 +233,7 @@ export function LayoutWorkbench({ level, onExit, onGoto }: { level: LayoutLevel;
         <div className="wb-center">
           <div className="canvas-wrap lay-wrap" data-tour="canvas">
             <LayoutCanvas violations={r && !stale ? r.violations : []} focus={focus} highlight={hl} heat={heat} onNetPick={pickNet} onFit={(f) => { fitRef.current = f; }} answer={overlay ? answerLayout : null} />
+            <FormulaDock levelId={level.id} />
           </div>
           <div className="statusbar">
             <span className="prompt">{prompt}</span>

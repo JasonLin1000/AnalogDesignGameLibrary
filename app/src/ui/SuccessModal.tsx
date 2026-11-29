@@ -1,6 +1,6 @@
-import { useEffect } from 'react';
+import { useEffect, useState } from 'react';
 import { assisted } from '../levels/demo';
-import { useProgress } from '../game/progress';
+import { chapterComplete, useProgress } from '../game/progress';
 import { sfx } from '../game/sfx';
 import { useT } from '../i18n';
 import { EVERY_LEVEL } from '../levels';
@@ -9,7 +9,10 @@ import type { AnyLevel } from '../levels/types';
 import { Stars } from './BriefPanel';
 import { Confetti } from './Confetti';
 import { Modal } from './Dialogs';
-import { Icon } from './Icon';
+import { Icon, Mentor } from './Icon';
+import { ChipCard } from './ChipCard';
+import { chipLevels } from '../levels/projects';
+import { mentorLine, passMood } from '../game/mentor';
 import { ACHV_XP, type Achievement } from '../game/achievements';
 import { METRICS } from '../game/records';
 import { METRIC_ICON, fmtMetric } from './AchievementsPage';
@@ -33,6 +36,10 @@ export function SuccessModal({ level, stars, onNext, onStay, hasNext, design, ac
     if (got.length) { const id = setTimeout(() => sfx.achievement(), 900); return () => clearTimeout(id); }
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
   const total = Object.values(progress.stars).reduce((a, b) => a + b, 0);
+  const onChip = chipLevels(level.chapter).some((l) => l.id === level.id);
+  const firstPass = design ? !design.prev : open.length > 0;
+  const mood = passMood({ stars, max, peeked: assisted.has(level.id), fails: Math.max(0, (design?.rec.sims ?? 1) - 1), chipDone: onChip && firstPass && chapterComplete(progress.stars, level.chapter) });
+  const [seed] = useState(() => Math.floor(Math.random() * 1000));
   const totalMax = EVERY_LEVEL.reduce((a, l) => a + maxStars(l), 0);
   return (
     <>
@@ -41,6 +48,13 @@ export function SuccessModal({ level, stars, onNext, onStay, hasNext, design, ac
         <div className="success">
           <div className="big-stars pop"><Stars n={stars} max={max} /></div>
           {assisted.has(level.id) && <p className="note peek-note"><span className="peek-badge" aria-hidden>💡</span> {t('success.peeked')}</p>}
+          {!graduate && (
+            <div className="mentor success-mentor">
+              <span className="avatar"><Mentor size={34} /></span>
+              <p>{L(mentorLine(mood, seed))}</p>
+            </div>
+          )}
+          {!graduate && onChip && <ChipCard chapterId={level.chapter} highlight={firstPass ? level.id : undefined} compact />}
           {graduate ? (
             <div className="certificate">
               <div className="cert-seal" aria-hidden="true">⏚</div>

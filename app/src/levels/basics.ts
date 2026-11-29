@@ -13,6 +13,11 @@ export const LESSONS: Lesson[] = [
     blurb: L('電壓像水位、電流像水流、電阻像水管粗細。', 'Voltage is water level, current is flow, resistance is pipe width.'),
     slides: [
       {
+        title: L('先看：推力、阻力和流量', 'Watch first: push, obstacle and flow'),
+        body: L('藍色是電壓（推力），綠色是電阻（阻力），橘色小球是電流。先看、再猜，最後才給公式。', 'Blue is voltage (the push), green is resistance (the obstacle), the orange balls are current. Watch, guess, and only then the formula.'),
+        fig: { widget: 'concept-ohm' },
+      },
+      {
         title: L('電路就像水管', 'A circuit is like plumbing'),
         body: L(
           '電池像一座水塔：水位越高（電壓越大），水越用力往下流。\n導線是水管，電流就是每秒流過的水量。電阻像水管變細的地方：越細，水越難流過。\n拖動下面的滑桿，看看水位和水管粗細怎麼影響水流。',
@@ -154,6 +159,11 @@ export const LESSONS: Lesson[] = [
     blurb: L('τ = RC，1τ 充到 63%。', 'τ = RC; 63 % after 1τ.'),
     slides: [
       {
+        title: L('先看：裝水塔要多久', 'Watch first: how long the tank takes'),
+        body: L('電阻是水龍頭、電容是水塔。看水位怎麼一開始很快、越滿越慢。', 'The resistor is the tap and the capacitor the tank. Watch the level rise fast at first, then slower and slower.'),
+        fig: { widget: 'concept-rc' },
+      },
+      {
         title: L('電容像水桶', 'A capacitor is a bucket'),
         body: L(
           '電容能存電荷。透過電阻充電時，像用細水管裝水桶：一開始很快，越滿越慢。\n充電速度由時間常數決定：τ = R × C。\n• 過 1τ：充到 63%\n• 過 5τ：幾乎充滿（99%）\nR 或 C 越大，充得越慢。',
@@ -178,3 +188,9 @@ export const LESSONS: Lesson[] = [
     ],
   },
 ];
+
+// pictures for the lessons' text-only cards
+for (const [id, title, widget] of [['b-2', '為什麼要字首', 'pic-prefix'], ['b-4', '會擺動的電壓', 'pic-dcac'], ['b-5', '用加法表示倍數', 'pic-db']] as const) {
+  const s = LESSONS.find((l) => l.id === id)?.slides.find((x) => x.title['zh-TW'] === title);
+  if (s && !s.fig) s.fig = { widget };
+}

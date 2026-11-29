@@ -524,4 +524,11 @@ export const en: Record<keyof typeof zhTW, string> = {
   'set.toursHelp': "Show the home, workbench and layout tours again next time.",
   'set.toursBtn': "Reset all tours",
   'set.toursReset': "Done: the tours will play again.",
+  'chip.tag': "This chapter's chip",
+  'chip.aria': "{n} of {of} chip tiles lit",
+  'chip.progress': "{n} of {of} tiles lit",
+  'chip.done': "Chip complete!",
+  'dock.title': "Formulas",
+  'dock.show': "Show this level's formulas on the canvas",
+  'dock.hide': "Fold away the formula bar",
 };

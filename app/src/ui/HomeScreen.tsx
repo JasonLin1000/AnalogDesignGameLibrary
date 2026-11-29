@@ -12,6 +12,7 @@ import { Stars } from './BriefPanel';
 import { Icon } from './Icon';
 import { IpStepper } from './IpStepper';
 import { SkillTree } from './SkillTree';
+import { ChipCard } from './ChipCard';
 import { lessonsDone } from './BasicsPage';
 import { LESSONS } from '../levels/basics';
 
@@ -132,6 +133,7 @@ export function HomeScreen({ onPlay, onSandbox }: { onPlay: (id: string) => void
           {!chapterUnlocked(p.stars, ch.id, p.unlockAll) && <span className="lock"><Icon name="lock" size={14} /> {t('home.locked')}</span>}
         </header>
         <p className="intro">{L(ch.intro)}</p>
+        <ChipCard chapterId={ch.id} />
         <ol className="level-rows">
           {ch.levels.map((lv) => {
             const unlocked = levelUnlocked(p.stars, lv, p.unlockAll);
