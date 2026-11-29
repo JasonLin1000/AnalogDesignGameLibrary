@@ -2,7 +2,9 @@ import { useEffect, useMemo, useState } from 'react';
 import { sfx } from '../game/sfx';
 import { useProgress } from '../game/progress';
 import { circuitToSchematic } from '../levels/autoplace';
-import { assisted, demoSolution, demoStep } from '../levels/demo';
+import { answerOf, demoStep } from '../levels/demo';
+import { HintLadder, PeekBadge } from './HintLadder';
+import { MissionPin } from './MissionCard';
 import { PARTS } from '../schematic/parts';
 import { useSession } from '../game/session';
 import { useT, type MessageKey } from '../i18n';
@@ -82,11 +84,10 @@ export function Stars({ n, max }: { n: number; max: number }) {
   );
 }
 
-export function BriefPanel({ level, best, onIntro }: { level: Level; best: number; onIntro?: () => void }) {
+export function BriefPanel({ level, best, onIntro, paused }: { level: Level; best: number; onIntro?: () => void; paused?: boolean }) {
   const { t, L } = useT();
   const s = useSession();
   const version = useEditor((e) => e.version);
-  const [hintsShown, setHintsShown] = useState(0);
   const stale = s.simVersion !== version;
   const score = s.score;
   const sch = useEditor((e) => e.sch);
@@ -105,30 +106,34 @@ export function BriefPanel({ level, best, onIntro }: { level: Level; best: numbe
     hist.prev = hist.cur; hist.cur = cur; hist.score = score; hist.pass = pass; hist.gen++;
   }
   useEffect(() => { hist.flipped.forEach((_, k) => sfx.ding(k)); }, [score]); // eslint-disable-line react-hooks/exhaustive-deps
+  const run = useMemo(() => {
+    if (!score) return null;
+    const passing = score.main.filter((r) => r?.pass).length + (score.bonus ?? []).flat().filter((r) => r?.pass).length;
+    return { gen: hist.gen, passing, pass: score.stars > 0 };
+  }, [score]); // eslint-disable-line react-hooks/exhaustive-deps
   const rowKey = (id: string) => (hist.flipped.includes(id) ? `${id}-${hist.gen}` : id);
   const flash = (id: string) => !stale && hist.flipped.includes(id);
   return (
     <aside className="brief" aria-label={t('brief.title')}>
-      <div className="brief-head">
+      <div className="brief-head" data-tour="stars">
         <span className="level-id">{level.id}</span>
         <h2>{L(level.title)}</h2>
-        <Stars n={best} max={maxStars(level)} />
+        <Stars n={best} max={maxStars(level)} /><PeekBadge levelId={level.id} />
       </div>
       {level.part && <IpStepper levelId={level.id} part={level.part} onGo={(id) => { location.hash = `level/${id}`; }} />}
-      {onIntro && <button className="intro-btn" onClick={onIntro}><Icon name="cards" size={15} /> {t('intro.open')}</button>}
+      {onIntro && <button data-tour="cards" className="intro-btn" onClick={onIntro}><Icon name="cards" size={15} /> {t('intro.open')}</button>}
       <div className="mentor">
         <span className="avatar"><Mentor size={36} /></span>
         <p><Glossed text={L(level.story)} /></p>
       </div>
-      <h3>{t('brief.objective')}</h3>
-      <p className="objective"><Glossed text={L(level.objective)} /></p>
+      <MissionPin level={level} />
       <FormulaCard levelId={level.id} />
       {level.guide && (
         <GuidePanel levelId={level.id} steps={level.guide} ctx={{ kind: 'sch', sch, start: level.start, circuit, simulated: s.status === 'done' || s.status === 'error', passed: best > 0 || (score?.stars ?? 0) > 0 }} />
       )}
 
       <h3>{t('brief.specs')} <span className="muted">★</span></h3>
-      <ul className="specs">
+      <ul className="specs" data-tour="specs">
         {level.specs.map((sp, i) => <SpecRow key={rowKey(sp.id)} spec={sp} r={score?.main[i]} stale={stale} prev={hist.prev[sp.id]} flash={flash(sp.id)} />)}
       </ul>
       {level.stars?.map((tier, k) => (
@@ -144,32 +149,26 @@ export function BriefPanel({ level, best, onIntro }: { level: Level; best: numbe
       <Diagnostics />
 
       <h3>{t('brief.hints')}</h3>
-      <ol className="hints">
-        {level.hints.slice(0, hintsShown).map((h, i) => <li key={i}><Glossed text={L(h)} /></li>)}
-      </ol>
-      {hintsShown < level.hints.length && (
-        <button className="hint-btn" onClick={() => setHintsShown(hintsShown + 1)}>
-          <Icon name="hint" size={15} /> {t('brief.showHint', { n: hintsShown + 1, total: level.hints.length })}
-        </button>
-      )}
-      {hintsShown >= level.hints.length && <ShowMe level={level} />}
+      <HintLadder levelId={level.id} hints={level.hints} answer={answerOf(level) ? () => <SchematicAnswer level={level} /> : null}
+        version={version} run={run} paused={!!paused} solved={best > 0 || (score?.stars ?? 0) > 0} />
       <TeacherTools level={level} />
     </aside>
   );
 }
 
-/** The last hint tier: put one part of the reference answer on the canvas per click, then its values. */
-function ShowMe({ level }: { level: Level }) {
+/** The answer tier: the reference values, plus placing the reference circuit all at once or one part per click. */
+function SchematicAnswer({ level }: { level: Level }) {
   const { t, L } = useT();
   const [msg, setMsg] = useState<string[]>([]);
   useEffect(() => setMsg([]), [level.id]);
-  if (!demoSolution(level)) return null;
+  const ans = answerOf(level);
+  if (!ans) return null;
+  const all = () => { useEditor.getState().commit((doc) => { Object.assign(doc, structuredClone(ans.sch)); }); setMsg([t('answer.placed')]); };
   const go = () => {
     const ed = useEditor.getState();
     const step = demoStep(level, ed.sch, ed.remaining);
     if (!step) return;
     if (step.kind === 'part') {
-      assisted.add(level.id);
       ed.commit((doc) => { Object.assign(doc, step.sch); });
       setMsg([t('demo.placed', { name: step.name, kind: L(PARTS[step.partKind].title) })]);
     } else if (step.kind === 'budget') setMsg([t('demo.budget', { kind: L(PARTS[step.partKind].title) })]);
@@ -177,8 +176,12 @@ function ShowMe({ level }: { level: Level }) {
   };
   return (
     <div className="show-me">
-      <p className="note">{t('demo.intro')}</p>
-      <button className="hint-btn" onClick={go}><Icon name="wire" size={15} /> {t('demo.button')}</button>
+      <p className="note">{t('answer.values')}</p>
+      <ul className="answer-values">{ans.lines.map((l) => <li key={l}><code>{l}</code></li>)}</ul>
+      <div className="btn-row">
+        <button className="hint-btn" onClick={go}><Icon name="wire" size={15} /> {t('demo.button')}</button>
+        <button className="hint-btn" onClick={all}><Icon name="paste" size={15} /> {t('answer.placeAll')}</button>
+      </div>
       {msg.length > 0 && <ul className="show-me-msg" role="status">{msg.map((m, i) => <li key={i}>{m}</li>)}</ul>}
     </div>
   );

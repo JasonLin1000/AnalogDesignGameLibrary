@@ -39,7 +39,7 @@ export function LayerPanel() {
   const st = useLayout();
   const toggle = (id: LayerId) => st.set({ hidden: st.hidden.includes(id) ? st.hidden.filter((h) => h !== id) : [...st.hidden, id] });
   return (
-    <aside className="parts-panel lsw" aria-label={t('lay.layers')}>
+    <aside className="parts-panel lsw" data-tour="layers" aria-label={t('lay.layers')}>
       <h3>{t('lay.layers')}</h3>
       <ul className="layer-list">
         {LAYERS.map((l, i) => (

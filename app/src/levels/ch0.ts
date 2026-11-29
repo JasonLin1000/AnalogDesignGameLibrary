@@ -34,8 +34,9 @@ export const ch0: Chapter = {
         { key: 'pass', text: L('看結果面板：電流 1 mA 就過關！', 'Check the results panel: 1 mA means you pass!') },
       ],
       hints: [
-        L('線的端點要剛好落在腳位的小圓點上才會連上。按 Esc 結束拉線。', 'A wire connects only when its end lands exactly on a pin dot. Press Esc to stop wiring.'),
-        L('放錯了？選取後按 Delete 刪除，或 Ctrl+Z 復原。', 'Made a mistake? Select and press Delete, or Ctrl+Z to undo.'),
+        L('左邊的清單會一步一步告訴你要做什麼，每做完一步就自動打勾。卡住時先看清單上還沒勾的那一行。', 'The checklist on the left tells you each step and ticks it when done. When stuck, look at the first unticked line.'),
+        L('線的端點要剛好落在腳位的小圓點上才會連上，按 Esc 結束拉線。放錯了就選取後按 Delete，或 Ctrl+Z 復原。', 'A wire connects only when its end lands exactly on a pin dot; press Esc to stop wiring. Made a mistake? Select and press Delete, or Ctrl+Z to undo.'),
+        L('電阻值改成 1k，一端接右上方的線頭，另一端接右下方的接地，然後按「模擬」。', 'Set the resistor to 1k, join one end to the wire stub at the top right and the other to the ground at the bottom right, then press Simulate.'),
       ],
       palette: [{ kind: 'R', max: 1, params: { value: '100' } }],
       start: sch(
@@ -62,7 +63,8 @@ export const ch0: Chapter = {
       },
       hints: [
         L('把電阻放在右邊那條線和接地符號之間，讓腳位剛好碰在一起就會連上。', 'Put the resistor between the wire on the right and the ground symbol; touching pins connect automatically.'),
-        L('R = V / I。單位字首：k = 1000、m = 0.001。', 'R = V / I. Prefixes: k = 1000, m = 0.001.'),
+        L('歐姆定律：R = V / I。單位字首：k = 1000、m = 0.001，所以 1 mA = 0.001 A。', 'Ohm\'s law: R = V / I. Prefixes: k = 1000, m = 0.001, so 1 mA = 0.001 A.'),
+        L('9 V ÷ 0.001 A = 9000 Ω，也就是電阻值填 9k。', '9 V ÷ 0.001 A = 9000 Ω, so set the resistor to 9k.'),
       ],
       palette: [{ kind: 'R', max: 1 }],
       start: sch(
@@ -125,8 +127,9 @@ export const ch0: Chapter = {
         body: L('串聯：R = R1 + R2。並聯：R = R1·R2 / (R1 + R2)。1.5 mA 需要 667 Ω = 1k ∥ (1k + 1k)。', 'Series: R = R1 + R2. Parallel: R = R1·R2 / (R1 + R2). 1.5 mA needs 667 Ω = 1k ∥ (1k + 1k).'),
       },
       hints: [
-        L('1 V / 1.5 mA = 667 Ω，比 1 kΩ 小，所以一定要用到並聯。', '1 V / 1.5 mA = 667 Ω, which is less than 1 kΩ, so you need parallel resistors.'),
-        L('兩顆 1 kΩ 串聯是 2 kΩ；2 kΩ 再和 1 kΩ 並聯是多少？', 'Two 1 kΩ in series make 2 kΩ. What is 2 kΩ in parallel with 1 kΩ?'),
+        L('先算需要多大的總電阻：R = V / I。', 'First work out the total resistance you need: R = V / I.'),
+        L('1 V / 1.5 mA = 667 Ω，比 1 kΩ 小，所以一定要用到並聯（並聯會讓電阻變小）。', '1 V / 1.5 mA = 667 Ω, less than 1 kΩ, so you need resistors in parallel (parallel makes resistance smaller).'),
+        L('兩顆 1 kΩ 串聯是 2 kΩ，再和第三顆 1 kΩ 並聯：2k × 1k / (2k + 1k) = 667 Ω。', 'Two 1 kΩ in series make 2 kΩ; put that in parallel with a third 1 kΩ: 2k × 1k / (2k + 1k) = 667 Ω.'),
       ],
       palette: [{ kind: 'R', max: 4, params: { value: '1k' }, lockedParams: ['value'] }],
       start: sch(

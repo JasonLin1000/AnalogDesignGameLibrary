@@ -20,3 +20,30 @@ export async function restoreProgress(f: File, confirmText: string): Promise<boo
     return true;
   } catch { return false; }
 }
+
+/** Display settings that survive "reset progress"; everything else under adg.* is the player's play history. */
+const KEEP = ['adg.lang', 'adg.theme', 'adg.fontScale', 'adg.muted'];
+export const keptOnReset = (k: string, keepCustom: boolean) => KEEP.includes(k) || k.startsWith('adg.view.') || (keepCustom && k === 'adg.custom.v1');
+
+/** Every adg.* key that a full reset removes. */
+export function resetKeys(storage: Pick<Storage, 'length' | 'key'>, keepCustom: boolean): string[] {
+  const out: string[] = [];
+  for (let i = 0; i < storage.length; i++) {
+    const k = storage.key(i);
+    if (k && k.startsWith('adg.') && !keptOnReset(k, keepCustom)) out.push(k);
+  }
+  return out;
+}
+
+/** Erase stars, drafts, tutorial-card and tour state, achievements, records and the prologue, then reload so
+ *  no in-memory store writes the old state back. */
+export function wipeProgress(keepCustom: boolean) {
+  try { for (const k of resetKeys(localStorage, keepCustom)) localStorage.removeItem(k); } catch { /* ignore */ }
+  location.hash = '';
+  location.reload();
+}
+
+/** "Redo this level": forget its draft and that its tutorial cards were seen. Stars stay. */
+export function forgetLevel(id: string) {
+  try { for (const k of [`adg.draft.${id}`, `adg.layout.${id}`, `adg.intro.${id}`]) localStorage.removeItem(k); } catch { /* ignore */ }
+}

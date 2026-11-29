@@ -1,4 +1,6 @@
 import { useEffect, useState } from 'react';
+import { TourButton, TourOverlay } from './ui/Tour';
+import { useTour, type TourId } from './game/tours';
 import { Icon, Logo } from './ui/Icon';
 import { useCustom } from './game/custom';
 import { useTheme } from './game/theme';
@@ -53,6 +55,10 @@ export function App() {
     return () => window.removeEventListener('hashchange', on);
   }, [lang]);
   const go = (hash: string) => { location.hash = hash; };
+  const routeLevel = route.page === 'level' ? findLevel(route.id) : undefined;
+  const pageTour: TourId | null = route.page === 'home' ? 'home' : routeLevel ? (isLayoutLevel(routeLevel) ? 'layout' : 'bench') : route.page === 'sandbox' || route.page === 'custom' ? 'bench' : null;
+  const offer = useTour((s) => s.offer);
+  useEffect(() => { if (route.page === 'home' && !story) { const id = setTimeout(() => offer('home'), 400); return () => clearTimeout(id); } }, [route.page, story, offer]);
   const customLevel = route.page === 'custom' ? custom.levels.find((l) => l.id === route.id) : undefined;
 
   return (
@@ -64,10 +70,11 @@ export function App() {
         <span className="grow" />
         <nav className="appnav">
           <button className={route.page === 'home' ? 'active' : ''} onClick={() => go('')}>{t('nav.home')}</button>
-          <button className={route.page === 'basics' ? 'active' : ''} onClick={() => go('basics')}><Icon name="hint" /> {t('nav.basics')}</button>
-          <button className={route.page === 'codex' ? 'active' : ''} onClick={() => go('codex')}><Icon name="book" /> {t('nav.codex')}</button>
-          <button className={route.page === 'achv' ? 'active' : ''} onClick={() => go('achievements')}><Icon name="trophy" /> {t('nav.achv')}</button>
-          <button className={route.page === 'settings' ? 'active' : ''} onClick={() => go('settings')}><Icon name="gear" /> {t('nav.settings')}</button>
+          <button className={route.page === 'basics' ? 'active' : ''} onClick={() => go('basics')} data-tour="nav-basics"><Icon name="hint" /> {t('nav.basics')}</button>
+          <button className={route.page === 'codex' ? 'active' : ''} onClick={() => go('codex')} data-tour="nav-codex"><Icon name="book" /> {t('nav.codex')}</button>
+          <button className={route.page === 'achv' ? 'active' : ''} onClick={() => go('achievements')} data-tour="nav-achv"><Icon name="trophy" /> {t('nav.achv')}</button>
+          <button className={route.page === 'settings' ? 'active' : ''} onClick={() => go('settings')} data-tour="nav-settings"><Icon name="gear" /> {t('nav.settings')}</button>
+          {pageTour && <TourButton tour={pageTour} />}
         </nav>
       </header>
       {route.page === 'home' && <HomeScreen onPlay={(id) => go(`level/${id}`)} onSandbox={() => go('sandbox')} />}
@@ -89,6 +96,7 @@ export function App() {
       <Toasts />
       <GlossaryTip />
       {story && <Prologue onClose={() => setStory(false)} />}
+      <TourOverlay />
     </div>
   );
 }

@@ -1,13 +1,15 @@
 // Settings: display (language, font size, theme), sound, learning options, progress, references and about.
 import { useRef, useState } from 'react';
-import { backupProgress, restoreProgress } from '../game/backup';
+import { backupProgress, restoreProgress, wipeProgress } from '../game/backup';
 import { useProgress } from '../game/progress';
-import { FONT_SCALES, useSettings } from '../game/settings';
+import { FONT_SCALES, useSettings, useView } from '../game/settings';
 import { useSound } from '../game/sfx';
 import { useTheme } from '../game/theme';
 import { useLang, useT, type Localized, type MessageKey } from '../i18n';
 import { L } from '../levels/build';
 import { Icon } from './Icon';
+import { Modal } from './Dialogs';
+import { resetTours } from '../game/tours';
 
 function Segmented<T extends string | number>({ value, options, onChange, label }: {
   value: T; options: { v: T; text: string }[]; onChange: (v: T) => void; label: string;
@@ -80,8 +82,11 @@ export function SettingsPage({ onStory }: { onStory: () => void }) {
   const theme = useTheme();
   const sound = useSound();
   const p = useProgress();
+  const nudge = useView((v) => v.nudge), setNudge = useView((v) => v.setNudge);
   const file = useRef<HTMLInputElement>(null);
   const [msg, setMsg] = useState('');
+  const [wipe, setWipe] = useState(false);
+  const [keepCustom, setKeepCustom] = useState(true);
   const resetCards = () => {
     try { for (const k of Object.keys(localStorage)) if (k.startsWith('adg.intro.')) localStorage.removeItem(k); } catch { /* ignore */ }
     setMsg(t('set.cardsReset'));
@@ -115,6 +120,10 @@ export function SettingsPage({ onStory }: { onStory: () => void }) {
         <Row title={t('home.unlockAll')} help={t('set.unlockHelp')}>
           <label className="switch"><input type="checkbox" checked={p.unlockAll} onChange={(e) => p.setUnlockAll(e.target.checked)} /><span /></label>
         </Row>
+        <Row title={t('set.nudge')} help={t('set.nudgeHelp')}>
+          <label className="switch"><input type="checkbox" checked={nudge} onChange={(e) => setNudge(e.target.checked)} /><span /></label>
+        </Row>
+        <Row title={t('set.tours')} help={t('set.toursHelp')}><button onClick={() => { resetTours(); setMsg(t('set.toursReset')); }}>{t('set.toursBtn')}</button></Row>
         <Row title={t('set.cards')} help={t('set.cardsHelp')}><button onClick={resetCards}>{t('set.cardsBtn')}</button></Row>
         <Row title={t('nav.story')}><button onClick={onStory}>{t('set.storyBtn')}</button></Row>
       </section>
@@ -130,10 +139,23 @@ export function SettingsPage({ onStory }: { onStory: () => void }) {
           </div>
         </Row>
         <Row title={t('home.reset')} help={t('set.resetHelp')}>
-          <button className="danger" onClick={() => { if (confirm(t('home.resetConfirm'))) p.reset(); }}>{t('home.reset')}</button>
+          <button className="danger" onClick={() => setWipe(true)}>{t('home.reset')}</button>
         </Row>
         {msg && <p className="note" role="status">{msg}</p>}
       </section>
+      {wipe && (
+        <Modal title={t('reset.title')} onClose={() => setWipe(false)}>
+          <p>{t('reset.body')}</p>
+          <ul className="reset-list">{t('reset.list').split(/[|｜]/).map((x) => <li key={x}>{x}</li>)}</ul>
+          <label className="check"><input type="checkbox" checked={keepCustom} onChange={(e) => setKeepCustom(e.target.checked)} /> {t('reset.keepCustom')}</label>
+          <div className="btn-row">
+            <button onClick={backupProgress}><Icon name="save" /> {t('reset.backupFirst')}</button>
+            <span className="spacer" />
+            <button onClick={() => setWipe(false)}>{t('common.cancel')}</button>
+            <button className="danger" onClick={() => wipeProgress(keepCustom)}>{t('reset.go')}</button>
+          </div>
+        </Modal>
+      )}
 
       <section className="set-card">
         <h2>{t('set.refs')}</h2>

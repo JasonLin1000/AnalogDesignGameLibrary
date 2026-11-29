@@ -14,7 +14,8 @@ export type Figure =
 
 export type WidgetName = 'bode-rc' | 'water' | 'prefix' | 'power' | 'sine' | 'db' | 'rc-step'
   | 'diode' | 'mos-iv' | 'cs-amp' | 'diff-pair' | 'ringing' | 'tempco'
-  | 'stack' | 'mos-top' | 'centroid' | 'wire-rc' | 'irdrop' | 'yield';
+  | 'stack' | 'mos-top' | 'centroid' | 'wire-rc' | 'irdrop' | 'yield'
+  | 'game-plumber' | 'game-cake' | 'game-tower';
 
 /** A multiple-choice concept check; the explanation shows after any answer. */
 export interface Quiz { options: Localized[]; answer: number; explain: Localized }
@@ -512,6 +513,9 @@ const INTUITION: Record<string, Slide> = {
 };
 
 const TRY: Record<string, Slide> = {
+  '0-1': card('小遊戲：水管工', 'Mini-game: the plumber', '電壓像水塔的高度、電阻像水管的粗細，電流就是流過去的水量。調好它們，讓水車剛好轉到目標速度，玩完三回合！', 'Voltage is the tower\'s height, resistance is the pipe\'s width, and current is the water that gets through. Tune them so the wheel turns at the target speed, three rounds!', { widget: 'game-plumber' }),
+  '1-1': card('小遊戲：分蛋糕', 'Mini-game: cut the cake', '分壓器就像切蛋糕：兩顆電阻疊在一起，刀子（out）落在哪裡，看的是兩顆的「比例」，不是大小。切出三塊指定大小的蛋糕！', 'A divider is like cutting a cake: two resistors stacked up, and where the knife (out) lands depends on their ratio, not their size. Cut three slices of the right size!', { widget: 'game-cake' }),
+  '1-2': card('小遊戲：裝水塔', 'Mini-game: fill the tower', '電阻是水龍頭、電容是水塔。水龍頭越小、水塔越大，就裝得越慢。讓水塔在鈴響時剛好裝到 63%：這個時間就是 R × C。', 'The resistor is the tap and the capacitor the tank. A smaller tap or a bigger tank fills more slowly. Get the tank to 63 % right when the bell rings: that time is R × C.', { widget: 'game-tower' }),
   '2-1': card('動手玩：二極體的 I–V', 'Try it: the diode I–V', '慢慢拖動電壓。0.5 V 以前幾乎沒電流，過了 0.6 V 之後電流突然暴增：這就是「指數型」。', 'Drag the voltage slowly. Below 0.5 V there is almost no current; past 0.6 V it suddenly shoots up. That is what exponential means.', { widget: 'diode' }),
   '2-2': card('動手玩：MOS 的三個區', 'Try it: the three MOS regions', '先把 VGS 拉到 Vth（0.45 V）以下，看電流消失；再調 VDS，看電晶體在三極區（像電阻）和飽和區（電流變平）之間切換。虛線是兩區的分界。', 'Drop VGS below Vth (0.45 V) and the current vanishes; then move VDS and watch the transistor switch between triode (resistor-like) and saturation (flat current). The dashed line is the boundary.', { widget: 'mos-iv' }),
   '2-3': card('動手玩：平方律', 'Try it: the square law', '把 VDS 放在飽和區（曲線變平的地方），再把 VGS − Vth 加倍：電流會變成 4 倍。這就是「平方」律。', 'Keep VDS in saturation (where the curve is flat) and double VGS − Vth: the current becomes four times larger. That is the square law.', { widget: 'mos-iv' }),

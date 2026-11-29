@@ -26,6 +26,8 @@ export const LESSONS: Lesson[] = [
           '剛剛的實驗可以寫成一條公式：電流 = 電壓 ÷ 電阻。\n• 電壓（V，伏特）：推力\n• 電流（I，安培）：流量\n• 電阻（R，歐姆 Ω）：阻力\n電壓加倍，電流加倍；電阻加倍，電流減半。',
           'The experiment is one formula: current = voltage ÷ resistance.\n• Voltage (V, volts): the push\n• Current (I, amperes): the flow\n• Resistance (R, ohms Ω): the obstacle\nDouble the voltage, double the current; double the resistance, half the current.',
         ),
+        fig: { widget: 'game-plumber' },
+        caption: L('小遊戲：用歐姆定律讓水車轉到剛好的速度。', 'Mini-game: use Ohm\'s law to turn the wheel at just the right speed.'),
       },
       {
         title: L('小測驗', 'Quick check'),
@@ -158,6 +160,11 @@ export const LESSONS: Lesson[] = [
           'A capacitor stores charge. Charging it through a resistor is like filling a bucket through a thin pipe: fast at first, slower as it fills.\nThe speed is set by the time constant τ = R × C.\n• After 1τ: 63 % full\n• After 5τ: almost full (99 %)\nBigger R or C means slower charging.',
         ),
         fig: { widget: 'rc-step' },
+      },
+      {
+        title: L('小遊戲：裝水塔', 'Mini-game: fill the tower'),
+        body: L('換你動手：調整水龍頭（R）和水塔（C），讓鈴響時剛好裝到 63%。', 'Your turn: tune the tap (R) and the tank (C) so it is 63 % full when the bell rings.'),
+        fig: { widget: 'game-tower' },
       },
       {
         title: L('小測驗', 'Quick check'),

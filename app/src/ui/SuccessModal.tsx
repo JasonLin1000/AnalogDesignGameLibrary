@@ -1,4 +1,5 @@
 import { useEffect } from 'react';
+import { assisted } from '../levels/demo';
 import { useProgress } from '../game/progress';
 import { sfx } from '../game/sfx';
 import { useT } from '../i18n';
@@ -39,6 +40,7 @@ export function SuccessModal({ level, stars, onNext, onStay, hasNext, design, ac
       <Modal title={graduate ? t('grad.title') : t('success.title')} onClose={onStay}>
         <div className="success">
           <div className="big-stars pop"><Stars n={stars} max={max} /></div>
+          {assisted.has(level.id) && <p className="note peek-note"><span className="peek-badge" aria-hidden>💡</span> {t('success.peeked')}</p>}
           {graduate ? (
             <div className="certificate">
               <div className="cert-seal" aria-hidden="true">⏚</div>

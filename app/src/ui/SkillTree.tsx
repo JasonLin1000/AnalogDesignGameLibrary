@@ -1,5 +1,6 @@
 // The skill tree on the home screen: every level as a node, columns by prerequisite depth,
 // lines from each prerequisite. Passed = green, open = bright, locked = grey.
+import { PeekBadge } from './HintLadder';
 import { useEffect, useMemo, useRef } from 'react';
 import { levelUnlocked, passed, useProgress } from '../game/progress';
 import { useSettings } from '../game/settings';
@@ -43,7 +44,7 @@ export function SkillTree({ current, onPlay }: { current?: string; onPlay: (id: 
   const state = (l: AnyLevel) => (passed(p.stars, l.id) ? 'done' : levelUnlocked(p.stars, l, p.unlockAll) ? 'open' : 'locked');
 
   return (
-    <section className="skill-tree" aria-labelledby="tree-title">
+    <section className="skill-tree" aria-labelledby="tree-title" data-tour="tree">
       <header>
         <h2 id="tree-title">{t('tree.title')}</h2>
         <span className="muted">{t('tree.hint')}</span>
@@ -65,7 +66,7 @@ export function SkillTree({ current, onPlay }: { current?: string; onPlay: (id: 
               <button key={level.id} className={`tree-node ${st}${level.id === current ? ' current' : ''}${isLayoutLevel(level) ? ' layout' : ''}`}
                 style={{ left: x, top: y, width: W, height: H }} disabled={st === 'locked'} onClick={() => onPlay(level.id)}
                 title={`${level.id} ${L(level.title)}${st === 'locked' ? ' · ' + t('tree.needs', { ids: prereqs(level).map((q) => q.id).join(', ') }) : ''}`}>
-                <span className="tree-id">{st === 'done' ? <Icon name="check" size={12} /> : st === 'locked' ? <Icon name="lock" size={11} /> : null}{level.id}</span>
+                <span className="tree-id">{st === 'done' ? <Icon name="check" size={12} /> : st === 'locked' ? <Icon name="lock" size={11} /> : null}{level.id}<PeekBadge levelId={level.id} /></span>
                 <span className="tree-title">{L(level.title)}</span>
               </button>
             );

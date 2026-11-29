@@ -15,7 +15,7 @@ export function BottomPanel() {
   useEffect(() => { if (!multi && tab === 'runs') setTab('wave'); }, [multi, tab]);
   const tabs: Tab[] = multi ? ['wave', 'runs', 'netlist', 'log'] : ['wave', 'netlist', 'log'];
   return (
-    <section className={`bottom${open ? '' : ' closed'}`}>
+    <section className={`bottom${open ? '' : ' closed'}`} data-tour="results">
       <div className="tabs" role="tablist">
         {tabs.map((k) => (
           <button key={k} role="tab" aria-selected={tab === k} className={tab === k ? 'active' : ''} onClick={() => { setTab(k); setOpen(true); }}>

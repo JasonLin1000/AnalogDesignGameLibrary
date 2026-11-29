@@ -3,6 +3,7 @@ import { useSettings, useView } from '../game/settings';
 import { useT, type MessageKey } from '../i18n';
 import { useEditor } from '../schematic/store';
 import { Icon } from './Icon';
+import { CalcButton } from './Calculator';
 
 function Btn({ label, keyHint, active, disabled, onClick, icon }: {
   label: string; keyHint?: string; active?: boolean; disabled?: boolean; onClick: () => void; icon: string;
@@ -15,7 +16,7 @@ function Btn({ label, keyHint, active, disabled, onClick, icon }: {
   );
 }
 
-export function Toolbar({ onRun, running, progress }: { onRun: () => void; running: boolean; progress?: { done: number; total: number } }) {
+export function Toolbar({ onRun, running, progress, levelId, calcLevel }: { onRun: () => void; running: boolean; progress?: { done: number; total: number }; levelId?: string; calcLevel?: boolean }) {
   const { t, lang } = useT();
   const ed = useEditor();
   const view = useView();
@@ -40,7 +41,7 @@ export function Toolbar({ onRun, running, progress }: { onRun: () => void; runni
     return () => ro.disconnect();
   }, [compact]);
   return (
-    <div className={`toolbar${compact ? ' compact' : ''}`} role="toolbar" ref={bar}>
+    <div className={`toolbar${compact ? ' compact' : ''}`} role="toolbar" ref={bar} data-tour="toolbar">
       <Btn icon="select" label={k('tool.select')} keyHint="Esc" active={ed.tool.kind === 'select'} onClick={() => ed.setTool({ kind: 'select' })} />
       <Btn icon="wire" label={k('tool.wire')} keyHint="W" active={ed.tool.kind === 'wire'} onClick={() => ed.setTool({ kind: 'wire' })} />
       <Btn icon="label" label={k('tool.label')} keyHint="L" active={ed.tool.kind === 'label'} onClick={() => ed.setAskLabel(true)} />
@@ -59,8 +60,10 @@ export function Toolbar({ onRun, running, progress }: { onRun: () => void; runni
       <span className="tb-sep" />
       <Btn icon="flow" label={k('tool.flow')} keyHint={k('tool.flowHint')} active={view.flow} onClick={() => view.setFlow(!view.flow)} />
       <Btn icon="live" label={k('tool.live')} keyHint={k('tool.liveHint')} active={view.live} onClick={() => view.setLive(!view.live)} />
+      <span className="tb-sep" />
+      <CalcButton levelId={levelId} calcLevel={!!calcLevel} />
       <span className="tb-grow" />
-      <button className="run" onClick={onRun} disabled={running} title={`${t('tool.run')} (Ctrl+Enter)`}>
+      <button className="run" data-tour="run" onClick={onRun} disabled={running} title={`${t('tool.run')} (Ctrl+Enter)`}>
         {running ? (progress && progress.total > 1 ? t('run.progress', { done: progress.done, total: progress.total }) : t('run.running')) : <><Icon name="play" size={14} /> {t('tool.run')}</>}
       </button>
     </div>

@@ -67,10 +67,9 @@ const levels: LayoutLevel[] = [
       ),
     },
     hints: [
-      L('從第 7 章的反相器開始（教師模式可以載入）。', 'Start from your chapter-7 inverter.'),
-      L('把 in、out 用長導線拉到指定位置，接腳標籤放在導線末端。', 'Run long wires out to the required positions and put the pin labels at their ends.'),
-      L('比較「Post-sim」分頁裡 pre 與 post 的延遲。li1 和 met1 差多少？', 'Compare the pre and post delays in the Post-sim tab. How much do li1 and met1 differ?'),
-      L('★★：met1 的電阻已經很小，延遲主要來自導線電容。把長線畫細一點（最小 0.14 µm），邊緣電容和面積電容都會變小。', '★★: met1 resistance is already tiny, so the delay now comes from wire capacitance. Draw the long wires narrower (0.14 µm minimum) to trim area and fringe capacitance.'),
+      L('從第 7 章的反相器開始（教師模式可以載入），把 in、out 用長導線拉到指定位置，接腳標籤放在導線末端。', 'Start from your chapter-7 inverter (teacher mode can load it). Run long wires out to the required positions and put the pin labels at their ends.'),
+      L('比較「Post-sim」分頁裡 pre 與 post 的延遲。li1 的電阻比 met1 大很多，長線要用 met1。', 'Compare the pre and post delays in the Post-sim tab. li1 is far more resistive than met1, so use met1 for the long runs.'),
+      L('★★：met1 電阻已經很小，延遲主要來自導線電容。把長線畫細（最小 0.14 µm），面積電容和邊緣電容都會變小。', '★★: met1 resistance is already tiny, so the delay comes from wire capacitance. Draw the long wires narrower (0.14 µm minimum) to trim area and fringe capacitance.'),
     ],
     reference: inverterRef, ports: ['in', 'out', 'vdd', 'gnd'], checkBody: true, pcells: ['nmos', 'pmos', 'ptap', 'ntap'],
     bench: invBench,

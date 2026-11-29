@@ -61,3 +61,15 @@ export function demoStep(level: Level, sch: Schematic, remaining: (k: PartKind) 
   }).filter(Boolean);
   return { kind: 'values', lines };
 }
+
+/** The reference answer, for the last hint tier: the whole schematic and each part's value. */
+export function answerOf(level: Level): { sch: Schematic; lines: string[] } | null {
+  const sol = demoSolution(level);
+  if (!sol) return null;
+  const sch = circuitToSchematic(sol.circuit, level.start);
+  const lines = sch.parts.filter((p) => /^sol\d+$/.test(p.id)).map((p) => {
+    const v = PARTS[p.kind].valueText(p.params);
+    return v ? `${p.name}: ${v}` : '';
+  }).filter(Boolean);
+  return { sch, lines };
+}

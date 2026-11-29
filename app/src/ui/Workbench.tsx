@@ -19,6 +19,10 @@ import { assisted } from '../levels/demo';
 import type { AnyLevel } from '../levels/types';
 import { IntroCards, hasIntro, introSeen } from './IntroCards';
 import { NextLevelButton } from './NextLevelButton';
+import { forgetLevel } from '../game/backup';
+import { useTour } from '../game/tours';
+import { Calculator } from './Calculator';
+import { MISSIONS } from '../levels/missions';
 import { StatusBar, Toolbar } from './Toolbar';
 import { Icon } from './Icon';
 import { trackPass, trackSim, type Achievement } from '../game/achievements';
@@ -47,6 +51,7 @@ export function Workbench({ level, onExit, onGoto }: { level: Level | null; onEx
   const lastRun = useRef(-1);
   const visit = useRef({ t0: Date.now(), sims: 0, fails: 0 });
   const [design, setDesign] = useState<DesignReport | undefined>();
+  const [redo, setRedo] = useState(0);
 
   // load document
   useEffect(() => {
@@ -60,6 +65,14 @@ export function Workbench({ level, onExit, onGoto }: { level: Level | null; onEx
     if (level) assisted.delete(level.id);
     setDesign(undefined);
   }, [docKey]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  // first visit to a workbench: the interface tour, once the tutorial cards are closed
+  const offerTour = useTour((s) => s.offer);
+  useEffect(() => {
+    if (!level || intro) return;
+    const id = setTimeout(() => offerTour('bench'), 900);
+    return () => clearTimeout(id);
+  }, [level, intro, offerTour]);
 
   // autosave drafts (per-viewer convenience)
   useEffect(() => {
@@ -81,6 +94,8 @@ export function Workbench({ level, onExit, onGoto }: { level: Level | null; onEx
       trackSim({ sandbox: !level, saturated });
     }
     if (level && s.status === 'done' && s.score && s.score.stars === 0) visit.current.fails++;
+    // first run that did not pass (a pass opens the success window instead): explain the results
+    if (level && (s.status === 'done' || s.status === 'error') && !(s.score && s.score.stars > 0)) setTimeout(() => offerTour('results'), 300);
     if (!level && s.status === 'done' && !s.probes.length) {
       // sandbox: probe every labelled net by default
       const kind = analyses.find((a) => a.kind !== 'op' && a.kind !== 'noise')?.kind;
@@ -90,7 +105,7 @@ export function Workbench({ level, onExit, onGoto }: { level: Level | null; onEx
     if (level && s.score && s.score.stars > 0) {
       const starsBefore = useProgress.getState().stars;
       const before = starsBefore[level.id] ?? 0;
-      progress.record(level.id, s.score.stars);
+      progress.record(level.id, s.score.stars, !assisted.has(level.id));
       const opened = before === 0 ? newlyUnlocked(starsBefore, useProgress.getState().stars) : [];
       // design record: parts added, supply power, time since opening the level, simulations this visit
       const par = parParts(level);
@@ -121,10 +136,11 @@ export function Workbench({ level, onExit, onGoto }: { level: Level | null; onEx
   }, [live, ed.version, session.status, success, intro]);
 
   const restart = () => {
-    if (!confirm(t('wb.restartConfirm'))) return;
-    try { localStorage.removeItem(draftKey(docKey)); } catch { /* ignore */ }
+    if (!confirm(t(level ? 'wb.redoConfirm' : 'wb.restartConfirm'))) return;
+    if (level) forgetLevel(level.id); else try { localStorage.removeItem(draftKey(docKey)); } catch { /* ignore */ }
     ed.load(level ? level.start : emptySchematic(), level ? level.palette : null);
     session.reset((level?.plots ?? []).map((p) => ({ ...p })));
+    if (level) { setIntro(hasIntro(level.id)); setRedo((n) => n + 1); assisted.delete(level.id); visit.current = { t0: Date.now(), sims: 0, fails: 0 }; }
   };
 
   const next = level ? nextLevel(level, progress.stars, progress.unlockAll) : undefined;
@@ -133,20 +149,21 @@ export function Workbench({ level, onExit, onGoto }: { level: Level | null; onEx
     <div className="workbench">
       <div className="wb-top">
         <button className="link" onClick={onExit}><Icon name="arrowLeft" size={14} /> {t('wb.back')}</button>
-        <Toolbar onRun={run} running={session.status === 'running'} progress={session.progress} />
-        <button className="link" onClick={restart}>{t('wb.restart')}</button>
+        <Toolbar onRun={run} running={session.status === 'running'} progress={session.progress} levelId={level?.id} calcLevel={!!level && !!MISSIONS[level.id]?.calc} />
+        <button className="link" data-tour="redo" onClick={restart}>{t(level ? 'wb.redo' : 'wb.restart')}</button>
       </div>
       <div className="wb-main">
-        {level ? <BriefPanel level={level} best={progress.stars[level.id] ?? 0} onIntro={hasIntro(level.id) ? () => setIntro(true) : undefined} /> : <SandboxPanel setup={setup} onChange={setSetup} />}
+        {level ? <BriefPanel key={`${level.id}-${redo}`} level={level} best={progress.stars[level.id] ?? 0} onIntro={hasIntro(level.id) ? () => setIntro(true) : undefined} paused={intro || success !== null} /> : <SandboxPanel setup={setup} onChange={setSetup} />}
         <div className="wb-center">
-          <div className="canvas-wrap"><SchematicCanvas onRun={run} /><SelectionHint /></div>
+          <div className="canvas-wrap" data-tour="canvas"><SchematicCanvas onRun={run} /><SelectionHint /></div>
           <StatusBar />
           <BottomPanel />
         </div>
         <PartsPanel />
       </div>
       {level && next && (progress.stars[level.id] ?? 0) > 0 && success === null && <NextLevelButton onClick={() => onGoto(next.id)} />}
-      {level && intro && <IntroCards levelId={level.id} onClose={() => setIntro(false)} />}
+      {level && intro && <IntroCards level={level} onClose={() => setIntro(false)} />}
+      <Calculator levelId={level?.id} schematic />
       <PropertyDialog />
       <LabelPrompt />
       {level && success !== null && (

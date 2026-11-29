@@ -1,4 +1,5 @@
 import { useRef, useState } from 'react';
+import { PeekBadge } from './HintLadder';
 import { downloadJson, readJsonFile, useCustom, validateLevel } from '../game/custom';
 import { chapterComplete, chapterUnlocked, levelUnlocked, passed, useProgress } from '../game/progress';
 import { experience, useQuiz } from '../game/xp';
@@ -55,7 +56,7 @@ export function HomeScreen({ onPlay, onSandbox }: { onPlay: (id: string) => void
       )}
 
       {/* ---------- current mission ---------- */}
-      <section className="mission" aria-labelledby="mission-title">
+      <section className="mission" aria-labelledby="mission-title" data-tour="home-mission">
         <div className="mission-main">
           {cur ? (
             <>
@@ -65,7 +66,7 @@ export function HomeScreen({ onPlay, onSandbox }: { onPlay: (id: string) => void
               <p className="mission-story">{L(cur.story)}</p>
               <p className="mission-goal"><strong>{t('brief.objective')}</strong>{L(cur.objective)}</p>
               <div className="mission-actions">
-                <button className="primary big" onClick={() => onPlay(cur.id)}>
+                <button className="primary big" onClick={() => onPlay(cur.id)} data-tour="home-start">
                   {(p.stars[cur.id] ?? 0) > 0 || hasDraft(cur.id) ? t('home.continue') : t('home.start')} <Icon name="arrowRight" size={18} />
                 </button>
                 {test && test.id !== cur.id && !chapterComplete(p.stars, curCh.id) && (
@@ -145,7 +146,7 @@ export function HomeScreen({ onPlay, onSandbox }: { onPlay: (id: string) => void
                     {lv.part && <span className="tag soft">{lv.part.step < lv.part.of ? t('home.tagPart', { n: lv.part.step, of: lv.part.of }) : t('home.tagAssemble')}</span>}
                     {lv.skipTest && <span className="tag gold">{t('home.skipTest')}</span>}
                   </span>
-                  {unlocked ? <Stars n={p.stars[lv.id] ?? 0} max={maxStars(lv)} /> : <Icon name="lock" size={14} />}
+                  {unlocked ? <><Stars n={p.stars[lv.id] ?? 0} max={maxStars(lv)} /><PeekBadge levelId={lv.id} /></> : <Icon name="lock" size={14} />}
                 </button>
               </li>
             );
@@ -196,7 +197,7 @@ function CustomSection({ onEdit, onPlayCustom }: { onEdit: (id?: string) => void
             <div key={lv.id} className="level-card custom">
               <span className="level-id">{t('custom.tag')}</span>
               <span className="level-title">{L(lv.title)}</span>
-              <Stars n={p.stars[lv.id] ?? 0} max={maxStars(lv)} />
+              <Stars n={p.stars[lv.id] ?? 0} max={maxStars(lv)} /><PeekBadge levelId={lv.id} />
               <div className="card-actions">
                 <button onClick={() => onPlayCustom(lv.id)} aria-label={t('edit.play')}><Icon name="play" size={14} /></button>
                 <button onClick={() => onEdit(lv.id)} aria-label={t('custom.edit')}><Icon name="edit" size={14} /></button>

@@ -9,6 +9,7 @@ import { BodeExplorer } from './BodeExplorer';
 import { CentroidExplorer, IrDropExplorer, MosTopExplorer, StackExplorer, WireRcExplorer, YieldExplorer } from './Explainers3';
 import { CsAmpExplorer, DiffPairExplorer, DiodeExplorer, MosExplorer, RingingExplorer, TempcoExplorer } from './Explainers2';
 import { Icon } from './Icon';
+import { CakeGame, PlumberGame, TowerGame } from './Games';
 
 function Slider({ label, v, set, lo, hi, shown, step = 0.01 }: { label: string; v: number; set: (n: number) => void; lo: number; hi: number; shown: string; step?: number }) {
   return (
@@ -263,6 +264,9 @@ function RcStepExplorer() {
 
 export const WIDGETS: Record<WidgetName, () => ReactElement> = {
   'bode-rc': BodeExplorer,
+  'game-plumber': PlumberGame,
+  'game-cake': CakeGame,
+  'game-tower': TowerGame,
   water: WaterExplorer,
   prefix: PrefixGame,
   power: PowerExplorer,

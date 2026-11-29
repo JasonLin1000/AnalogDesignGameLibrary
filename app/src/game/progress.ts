@@ -7,13 +7,17 @@ import type { AnyLevel } from '../levels/types';
 interface ProgressState {
   stars: Record<string, number>;
   unlockAll: boolean;
-  record: (levelId: string, stars: number) => void;
+  /** Levels whose answer (the last hint tier) was opened; cleared by a later pass without it. */
+  peeked: Record<string, true>;
+  record: (levelId: string, stars: number, clean?: boolean) => void;
+  markPeeked: (levelId: string) => void;
   setUnlockAll: (b: boolean) => void;
   reset: () => void;
 }
 
 const KEY = 'adg.progress.v1';
-function load(): Pick<ProgressState, 'stars' | 'unlockAll'> {
+type Saved = Pick<ProgressState, 'stars' | 'unlockAll' | 'peeked'>;
+function load(): Saved {
   try {
     const raw = localStorage.getItem(KEY);
     if (raw) {
@@ -29,28 +33,32 @@ function load(): Pick<ProgressState, 'stars' | 'unlockAll'> {
         localStorage.removeItem('adg.draft.0-1'); localStorage.removeItem('adg.draft.0-2');
         if (d2 !== null) localStorage.setItem('adg.draft.0-1', d2);
         if (d1 !== null) localStorage.setItem('adg.draft.0-2', d1);
-        save({ stars, unlockAll: !!j.unlockAll });
+        save({ stars, unlockAll: !!j.unlockAll, peeked: {} });
       }
-      return { stars, unlockAll: !!j.unlockAll };
+      return { stars, unlockAll: !!j.unlockAll, peeked: j.peeked ?? {} };
     }
   } catch { /* ignore */ }
-  return { stars: {}, unlockAll: false };
+  return { stars: {}, unlockAll: false, peeked: {} };
 }
-function save(s: Pick<ProgressState, 'stars' | 'unlockAll'>) {
-  try { localStorage.setItem(KEY, JSON.stringify({ v: 2, stars: s.stars, unlockAll: s.unlockAll })); } catch { /* ignore */ }
+function save(s: Saved) {
+  try { localStorage.setItem(KEY, JSON.stringify({ v: 2, stars: s.stars, unlockAll: s.unlockAll, peeked: s.peeked })); } catch { /* ignore */ }
 }
+const saved = (s: ProgressState): Saved => ({ stars: s.stars, unlockAll: s.unlockAll, peeked: s.peeked });
 
 export const useProgress = create<ProgressState>((set, get) => ({
   ...load(),
-  record: (id, stars) => {
+  record: (id, stars, clean = false) => {
     const cur = get().stars[id] ?? 0;
-    if (stars <= cur) return;
-    const next = { ...get().stars, [id]: stars };
-    set({ stars: next });
-    save({ stars: next, unlockAll: get().unlockAll });
+    const unpeek = clean && stars > 0 && get().peeked[id];
+    if (stars <= cur && !unpeek) return;
+    const peeked = { ...get().peeked };
+    if (unpeek) delete peeked[id];
+    set({ stars: stars > cur ? { ...get().stars, [id]: stars } : get().stars, peeked });
+    save(saved(get()));
   },
-  setUnlockAll: (unlockAll) => { set({ unlockAll }); save({ stars: get().stars, unlockAll }); },
-  reset: () => { set({ stars: {} }); save({ stars: {}, unlockAll: get().unlockAll }); },
+  markPeeked: (id) => { if (get().peeked[id]) return; set({ peeked: { ...get().peeked, [id]: true } }); save(saved(get())); },
+  setUnlockAll: (unlockAll) => { set({ unlockAll }); save(saved(get())); },
+  reset: () => { set({ stars: {}, peeked: {} }); save(saved(get())); },
 }));
 
 /** Tool tutorials and IP part-steps (all but the final assembly) do not gate chapter completion. */

@@ -115,8 +115,9 @@ export const compensationLevel: Level = {
     ),
   },
   hints: [
-    L('先只放 Cc = 1 pF（Rz 用很小的值，例如 1），看看相位邊限。', 'Start with Cc = 1 pF alone (Rz tiny, e.g. 1) and read the phase margin.'),
-    L('Rz 大約 1/gm7，從 1 kΩ～3 kΩ 試起。下方 Bode 圖的相位曲線會跟著變。', 'Rz is about 1/gm7: try 1 kΩ to 3 kΩ. Watch the phase curve in the Bode plot.'),
+    L('相位邊限太小，輸出就會一直「晃」。補償的做法是在 x1 和 out 之間跨一顆電容 Cc（米勒電容）。', 'Too little phase margin makes the output ring. The fix is a capacitor Cc (Miller capacitor) bridging x1 and out.'),
+    L('先只放 Cc = 1 pF（Rz 用很小的值，例如 1），看相位邊限。再把 Rz 加到大約 1/gm7，從 1 kΩ～3 kΩ 試起。', 'Start with Cc = 1 pF alone (Rz tiny, e.g. 1) and read the phase margin. Then raise Rz to about 1/gm7: try 1 kΩ to 3 kΩ.'),
+    L('參考值：Rz = 1 kΩ、Cc = 0.8 pF，接法是 x1 → Rz → Cc → out。', 'Reference values: Rz = 1 kΩ, Cc = 0.8 pF, wired x1 → Rz → Cc → out.'),
   ],
   palette: [{ kind: 'R', max: 1, params: { value: '1k' } }, { kind: 'C', max: 1, params: { value: '1p' } }],
   start: compStartSch,

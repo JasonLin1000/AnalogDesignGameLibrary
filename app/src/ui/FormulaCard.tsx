@@ -9,7 +9,7 @@ export function FormulaCard({ levelId }: { levelId: string }) {
   const list = FORMULAS[levelId];
   if (!list?.length) return null;
   return (
-    <details className="formulas" open>
+    <details className="formulas" open data-tour="formulas">
       <summary><Icon name="book" size={14} /> {t('brief.formulas')}</summary>
       <ul>
         {list.map((f) => (

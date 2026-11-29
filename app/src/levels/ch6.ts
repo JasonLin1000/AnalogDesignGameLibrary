@@ -126,10 +126,9 @@ export const ch6: Chapter = {
         ),
       },
       hints: [
-        L('PFET 當傳輸元件：源極 vin、汲極 out、閘極接運放輸出。分壓電阻 out → fb → 地，讓 fb = 0.9 V 時 out = 1.2 V（例如 100 kΩ / 300 kΩ）。', 'PFET as the pass device: source vin, drain out, gate on the op-amp output. A divider out → fb → ground so out = 1.2 V when fb = 0.9 V (e.g. 100 kΩ / 300 kΩ).'),
+        L('PFET 當傳輸元件：源極 vin、汲極 out、閘極接運放輸出。分壓電阻 out → fb → 地，讓 fb = 0.9 V 時 out = 1.2 V。', 'PFET as the pass device: source vin, drain out, gate on the op-amp output. A divider out → fb → ground so out = 1.2 V when fb = 0.9 V.'),
         L('PFET 是反相的（閘極升高 → 輸出下降），所以運放的 + 端要接 fb、− 端接 vref。', 'The PFET inverts (gate up → output down), so the op-amp\'s + input goes to fb and − to vref.'),
-        L('★★：提高運放 GBW（例如 100 MHz），A0 不要低於 1k，否則直流誤差太大。', '★★: raise the op-amp GBW (e.g. 100 MHz) and keep A0 at 1k or more, or the DC error grows.'),
-        L('★★★ 要在每個 corner 都穩住。傳輸管縮小（例如 W = 100 µm、nf = 2）回授會更快，但看看「Corner / MC」分頁：慢速 PMOS 在 −40 °C 時還供得出 10 mA 嗎？', '★★★ must hold at every corner. A smaller pass device (e.g. W = 100 µm, nf = 2) makes the loop faster — but check the "Corners / MC" tab: can a slow PMOS at −40 °C still deliver 10 mA?'),
+        L('分壓用 100 kΩ（上）/ 300 kΩ（下），傳輸管 W = 200 µm、nf = 4。★★ 要提高運放 GBW（例如 100 MHz），A0 不要低於 1k；★★★ 要在每個 corner 都穩住。', 'Use 100 kΩ (top) / 300 kΩ (bottom) for the divider and a pass device of W = 200 µm, nf = 4. ★★ needs a faster op-amp (GBW e.g. 100 MHz, A0 at least 1k); ★★★ must hold at every corner.'),
       ],
       palette: [
         { kind: 'PFET', max: 1, params: { w: '200u', l: '0.15u', nf: '4' } },

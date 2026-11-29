@@ -58,3 +58,15 @@ describe('skill tree', () => {
     expect(levelUnlocked({ ...s, '1-3': 1 }, findLevel('5-1a')!)).toBe(true);
   });
 });
+
+describe('answer-viewed mark', () => {
+  it('is set by opening the answer and cleared by a later clean pass', async () => {
+    const { useProgress } = await import('./progress');
+    const p = useProgress.getState();
+    p.markPeeked('0-1');
+    p.record('0-1', 1, false);
+    expect(useProgress.getState().peeked['0-1']).toBe(true);
+    useProgress.getState().record('0-1', 1, true);
+    expect(useProgress.getState().peeked['0-1']).toBeUndefined();
+  });
+});
