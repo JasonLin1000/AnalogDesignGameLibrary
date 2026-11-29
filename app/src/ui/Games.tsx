@@ -16,7 +16,7 @@ const fmt = (v: number, u: string) => formatEng(v, u, 3);
 type Feedback = { ok: boolean; text: Localized } | null;
 
 /** The common frame: goal, round counter, the play area, feedback, and the win screen. */
-function GameShell({ id, title, goal, round, rounds, feedback, won, onAgain, onNext, children }: {
+export function GameShell({ id, title, goal, round, rounds, feedback, won, onAgain, onNext, children }: {
   id: string; title: Localized; goal: Localized; round: number; rounds: number; feedback: Feedback; won: boolean;
   onAgain: () => void; onNext: () => void; children: ReactNode;
 }) {
@@ -53,7 +53,7 @@ function GameShell({ id, title, goal, round, rounds, feedback, won, onAgain, onN
 }
 
 /** Round bookkeeping shared by the games. */
-function useRounds(id: string, rounds: number) {
+export function useRounds(id: string, rounds: number) {
   const win = useGames((g) => g.win);
   const [round, setRound] = useState(0);
   const [feedback, setFeedback] = useState<Feedback>(null);
@@ -70,12 +70,13 @@ function useRounds(id: string, rounds: number) {
   return { round, feedback, won, result, next, again, clear: () => setFeedback(null) };
 }
 
-function Pick({ label, values, i, set, unit, locked }: { label: string; values: number[]; i: number; set: (i: number) => void; unit: string; locked?: boolean }) {
+export function Pick({ label, values, i, set, unit, locked, show }: { label: string; values: number[]; i: number; set: (i: number) => void; unit: string; locked?: boolean; show?: (v: number) => string }) {
+  const text = show ? show(values[i]) : fmt(values[i], unit);
   return (
     <label className={`bx-slider${locked ? ' locked' : ''}`}>
       <span>{label}</span>
-      <input type="range" min={0} max={values.length - 1} step={1} value={i} disabled={locked} onChange={(e) => set(Number(e.target.value))} aria-valuetext={fmt(values[i], unit)} />
-      <b>{fmt(values[i], unit)}{locked ? ' 🔒' : ''}</b>
+      <input type="range" min={0} max={values.length - 1} step={1} value={i} disabled={locked} onChange={(e) => set(Number(e.target.value))} aria-valuetext={text} />
+      <b>{text}{locked ? ' 🔒' : ''}</b>
     </label>
   );
 }

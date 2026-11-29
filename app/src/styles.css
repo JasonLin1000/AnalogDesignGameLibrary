@@ -921,3 +921,34 @@ code.formula { font: 600 calc(13px * var(--fs)) var(--mono); color: var(--ink); 
 .mg-bell.ring { animation: mg-ring .25s ease-in-out 4; }
 @keyframes mg-ring { 0%, 100% { transform: rotate(0); } 25% { transform: rotate(14deg); } 75% { transform: rotate(-14deg); } }
 @media (prefers-reduced-motion: reduce) { .mg-wheel.spin, .mg-bell.ring, .mg-won-big { animation: none; } }
+.mg-door-frame { fill: var(--panel2); stroke: var(--ink); stroke-width: 1.5; }
+.mg-door { fill: var(--muted); }
+.mg-door.open { fill: var(--ok); }
+.mg-door-bar { stroke: var(--ink); stroke-width: 3; }
+.mg-bulb { fill: var(--gold); stroke: var(--ink); stroke-width: 1.5; }
+.mg-triode { fill: color-mix(in srgb, var(--v-neg) 10%, transparent); }
+.mg-curve { fill: none; stroke: var(--v-neg); stroke-width: 2.5; }
+.mg-goal-line { stroke: var(--ok); stroke-width: 1.5; stroke-dasharray: 3 3; }
+.mg-fet { fill: color-mix(in srgb, var(--ok) 35%, transparent); stroke: var(--ink); }
+.mg-fet.out { fill: color-mix(in srgb, var(--accent) 35%, transparent); }
+.mg-ghost-bar { fill: none; stroke: var(--ok); stroke-width: 1.5; stroke-dasharray: 4 3; }
+.mg-clipzone { fill: color-mix(in srgb, var(--bad) 12%, transparent); }
+.mg-in { fill: none; stroke: var(--muted); stroke-width: 1.5; stroke-dasharray: 4 3; }
+.mg-rope { stroke: #a0764a; stroke-width: 4; }
+.mg-rope.slack { stroke-dasharray: 6 6; opacity: .6; }
+.mg-flag { fill: var(--bad); }
+.mg-pole line { stroke: var(--ink); stroke-width: 3; stroke-linecap: round; }
+.mg-pole circle { fill: var(--accent); }
+.mg-pole { transition: transform .5s ease; }
+.mg-grid { display: block; margin: 0 auto; }
+.mg-cell { fill: var(--panel2); stroke: var(--line); cursor: pointer; }
+.mg-cell:hover { fill: var(--accent-soft); }
+.mg-block { fill: color-mix(in srgb, var(--v-neg) 55%, var(--panel)); stroke: var(--v-neg); stroke-width: 1.5; cursor: pointer; }
+.mg-block.bad { fill: color-mix(in srgb, var(--bad) 45%, var(--panel)); stroke: var(--bad); stroke-width: 2.5; }
+.mg-symcell { cursor: pointer; }
+.mg-sym { fill: var(--panel); stroke: var(--line); stroke-width: 1.5; }
+.mg-sym.A { fill: color-mix(in srgb, var(--ok) 40%, var(--panel)); stroke: var(--ok); }
+.mg-sym.B { fill: color-mix(in srgb, var(--accent) 40%, var(--panel)); stroke: var(--accent); }
+.mg-sym-label { font-size: 20px; font-weight: 800; fill: var(--ink); pointer-events: none; }
+.mg-seg { display: flex; gap: 6px; flex-wrap: wrap; }
+.mg-seg button.active { background: var(--accent-soft); border-color: var(--accent); color: var(--accent-strong); font-weight: 700; }

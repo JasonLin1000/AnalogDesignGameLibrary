@@ -15,7 +15,9 @@ export type Figure =
 export type WidgetName = 'bode-rc' | 'water' | 'prefix' | 'power' | 'sine' | 'db' | 'rc-step'
   | 'diode' | 'mos-iv' | 'cs-amp' | 'diff-pair' | 'ringing' | 'tempco'
   | 'stack' | 'mos-top' | 'centroid' | 'wire-rc' | 'irdrop' | 'yield'
-  | 'game-plumber' | 'game-cake' | 'game-tower';
+  | 'game-plumber' | 'game-cake' | 'game-tower' | 'game-door' | 'game-gate' | 'game-copier'
+  | 'game-seesaw' | 'game-tug' | 'game-pole'
+  | 'game-thermo' | 'game-parking' | 'game-symmetry' | 'game-line';
 
 /** A multiple-choice concept check; the explanation shows after any answer. */
 export interface Quiz { options: Localized[]; answer: number; explain: Localized }
@@ -562,9 +564,28 @@ Object.assign(QUIZZES, {
     [['系統性誤差（梯度）', 'Systematic error (gradients)'], ['隨機誤差', 'Random error'], ['寄生電容', 'Parasitic capacitance']], 0, '共質心消掉線性梯度這種系統性誤差；隨機誤差要靠增大面積（Pelgrom）。', 'Common centroid cancels systematic gradients; random error needs more area (Pelgrom).'),
 });
 
+// mini-games go just before the quick check too, after the try-it widget
+const GAMES: Record<string, Slide> = {
+  '2-1': card('小遊戲：單向門', 'Mini-game: the one-way door', '二極體是一扇只往一個方向開的門，而且要用力推（約 0.65 V）才打得開。把門擺對方向、挑對電阻，讓燈泡剛好亮。最後一回合特別注意：門自己會吃掉一些電壓！', 'A diode is a door that only opens one way, and only after a firm push (about 0.65 V). Face the door the right way and pick the resistor so the bulb glows just right. Watch the last round: the door eats some of the voltage itself!', { widget: 'game-door' }),
+  '2-2': card('小遊戲：水閘門', 'Mini-game: the sluice gate', '電晶體像水閘：閘極電壓（VGS）決定閘門開多大，下游落差（VDS）決定水流穩不穩。三回合：關掉它、讓它在飽和區穩定出水、再看看三極區。', 'A transistor is like a sluice gate: the gate voltage (VGS) sets how wide it opens, and the drop downstream (VDS) decides whether the flow is steady. Three rounds: shut it, get a steady flow in saturation, then try triode.', { widget: 'game-gate' }),
+  '3-1': card('小遊戲：電流影印機', 'Mini-game: the current copier', '電流鏡把左邊那顆電晶體的電流「影印」到右邊。想印多一點，右邊那顆就做寬一點：寬度比例就是電流比例。', 'A current mirror copies the left transistor\'s current to the right one. To print more, make the right one wider: the width ratio is the current ratio.', { widget: 'game-copier' }),
+  '3-2': card('小遊戲：翹翹板放大器', 'Mini-game: the seesaw amplifier', '共源放大器像翹翹板：輸入往上一點點，輸出就往下一大段。負載電阻 RD 越大，翹得越用力（增益越大），但輸出的中心也會往下掉，太低就會被「削底」。找出又大又不削波的 RD！', 'A common-source amplifier is a seesaw: the input nudges up and the output swings down a lot. A bigger load resistor RD pushes harder (more gain), but it also lowers the output centre, and too low gets the bottom clipped. Find an RD that is big without clipping!', { widget: 'game-seesaw' }),
+  '4-1': card('小遊戲：拔河', 'Mini-game: tug of war', '差動對就像拔河：旗子只看兩隊力氣的「差」。兩隊一起多用力，旗子不動；這就是它能擋掉兩條線上共同雜訊的原因。但兩隊都太弱（平均電壓太低）時，整條繩子就鬆掉了。', 'A differential pair is a tug of war: the flag only sees the difference between the teams. If both pull harder together, the flag stays put, which is why it rejects noise shared by both wires. But if both are too weak (the average voltage is too low), the whole rope goes slack.', { widget: 'game-tug' }),
+  '5-1b': card('小遊戲：平衡桿', 'Mini-game: the balance pole', '放大器加上回授，就像把長桿頂在手上：反應太急會一直晃，反應太慢又追不上。補償電容 Cc 是你的「冷靜度」：加大會更穩但更慢。找到又快又穩的那一點！', 'An amplifier with feedback is like balancing a pole on your hand: react too eagerly and it wobbles, too slowly and it falls behind. The compensation capacitor Cc is your calmness: bigger is steadier but slower. Find the spot that is both fast and steady!', { widget: 'game-pole' }),
+  '6-1': card('小遊戲：冷熱抵消', 'Mini-game: hot and cold', '一個越熱越低、一個越熱越高，加起來剛好抵消，就得到一個不怕溫度的電壓。電路裡的「加多少」就是 R2 ÷ R1。三回合，每回合的條件都不一樣！', 'One voltage falls with heat, one rises; add them in the right amounts and the temperature cancels. In the circuit, "how much" is R2 ÷ R1. Three rounds, each a little different!', { widget: 'game-thermo' }),
+  '7-1': card('小遊戲：停車場', 'Mini-game: the parking lot', '工廠有規矩：兩塊金屬不能靠太近，不然可能黏在一起短路。這就是 DRC 的「最小間距」。在規定的格子裡停滿車，又不能違規：排得越緊，晶片越省錢。', 'The factory has rules: two pieces of metal must not sit too close, or they may short together. That is DRC\'s minimum spacing. Fill the lot without breaking the rule: the tighter, the cheaper the chip.', { widget: 'game-parking' }),
+  '8-1': card('小遊戲：對稱拼圖', 'Mini-game: the symmetry puzzle', '晶片上的材料從一邊到另一邊會慢慢變。如果 A 都在左邊、B 都在右邊，兩顆就不一樣了。把 A、B 交錯排好，讓兩者的「平均位置」重疊，變化就會互相抵消。', 'Chip material drifts from one side to the other. With all of A on the left and B on the right, the two differ. Interleave A and B so their average positions coincide and the drift cancels.', { widget: 'game-symmetry' }),
+  '9-2': card('小遊戲：送電線路', 'Mini-game: the power line', '導線不是完美的：它有電阻，電流流過就會掉電壓（IR drop）；它也有電容，會拖慢訊號。選對圖層和線寬，把電和訊號送到遠方。', 'Wires are not perfect: their resistance drops voltage when current flows (IR drop), and their capacitance slows signals. Choose the right layer and width to deliver power and signals far away.', { widget: 'game-line' }),
+};
 for (const [id, slide] of Object.entries(TRY)) {
   const deck = (INTROS[id] ??= []);
   const q0 = deck.findIndex((s) => s.quiz); // try it before the quick check
+  deck.splice(q0 < 0 ? deck.length : q0, 0, slide);
+}
+
+for (const [id, slide] of Object.entries(GAMES)) {
+  const deck = (INTROS[id] ??= []);
+  const q0 = deck.findIndex((s) => s.quiz);
   deck.splice(q0 < 0 ? deck.length : q0, 0, slide);
 }
 for (const [id, slide] of Object.entries(QUIZZES)) (INTROS[id] ??= []).push(slide);

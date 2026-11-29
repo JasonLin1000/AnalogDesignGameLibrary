@@ -10,6 +10,9 @@ import { CentroidExplorer, IrDropExplorer, MosTopExplorer, StackExplorer, WireRc
 import { CsAmpExplorer, DiffPairExplorer, DiodeExplorer, MosExplorer, RingingExplorer, TempcoExplorer } from './Explainers2';
 import { Icon } from './Icon';
 import { CakeGame, PlumberGame, TowerGame } from './Games';
+import { CopierGame, DoorGame, GateGame } from './Games2';
+import { PoleGame, SeesawGame, TugGame } from './Games3';
+import { LineGame, ParkingGame, SymmetryGame, ThermoGame } from './Games4';
 
 function Slider({ label, v, set, lo, hi, shown, step = 0.01 }: { label: string; v: number; set: (n: number) => void; lo: number; hi: number; shown: string; step?: number }) {
   return (
@@ -267,6 +270,16 @@ export const WIDGETS: Record<WidgetName, () => ReactElement> = {
   'game-plumber': PlumberGame,
   'game-cake': CakeGame,
   'game-tower': TowerGame,
+  'game-door': DoorGame,
+  'game-gate': GateGame,
+  'game-copier': CopierGame,
+  'game-seesaw': SeesawGame,
+  'game-tug': TugGame,
+  'game-pole': PoleGame,
+  'game-thermo': ThermoGame,
+  'game-parking': ParkingGame,
+  'game-symmetry': SymmetryGame,
+  'game-line': LineGame,
   water: WaterExplorer,
   prefix: PrefixGame,
   power: PowerExplorer,
