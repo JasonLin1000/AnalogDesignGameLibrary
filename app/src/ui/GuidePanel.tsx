@@ -14,9 +14,17 @@ export function GuidePanel({ levelId, steps, ctx }: { levelId: string; steps: Gu
     setDone((d) => advanceGuide(keys, ctx, d));
   }); // eslint-disable-line react-hooks/exhaustive-deps
   const current = steps.findIndex((s) => !done.has(s.key));
+  const [all, setAll] = useState(false);
+  // compact: a row of step dots plus the current step; the full list opens on demand
   return (
-    <section className="guide" aria-label={t('guide.title')}>
-      <h3>{t('guide.title')} <span className="muted">{done.size} / {steps.length}</span></h3>
+    <section className={`guide${all ? ' all' : ''}`} aria-label={t('guide.title')}>
+      <button className="guide-head" onClick={() => setAll(!all)} aria-expanded={all} title={t(all ? 'guide.less' : 'guide.more')}>
+        <span className="guide-title">{t('guide.title')}</span>
+        <span className="guide-dots" aria-hidden="true">
+          {steps.map((s, i) => <span key={s.key} className={done.has(s.key) ? 'done' : i === current ? 'current' : ''} />)}
+        </span>
+        <span className="muted">{done.size} / {steps.length}</span>
+      </button>
       <ol>
         {steps.map((s, i) => {
           const state = done.has(s.key) ? 'done' : i === current ? 'current' : 'todo';

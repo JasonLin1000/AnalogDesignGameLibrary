@@ -1,4 +1,5 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { useFit } from './fit';
 import { sfx } from '../game/sfx';
 import { useProgress } from '../game/progress';
 import { circuitToSchematic } from '../levels/autoplace';
@@ -14,10 +15,10 @@ import type { Level, Spec } from '../levels/types';
 import { useEditor } from '../schematic/store';
 import { formatEng } from '../schematic/units';
 import { toCircuit } from '../schematic/connectivity';
-import { FormulaCard } from './FormulaCard';
+import { CoachCard } from './FormulaCard';
 import { Glossed } from './Glossary';
 import { GuidePanel } from './GuidePanel';
-import { Icon, Mentor } from './Icon';
+import { Icon } from './Icon';
 import { IpStepper } from './IpStepper';
 
 export function fmtValue(v: number, unit = '') {
@@ -58,7 +59,7 @@ function SpecRow({ spec, r, stale, prev, flash }: { spec: Spec; r?: SpecResult; 
   return (
     <li className={`spec ${state}${flash && state === 'pass' ? ' flash' : ''}`}>
       <span className="spec-icon" aria-hidden="true">{state === 'pass' ? <Icon name="check" size={14} /> : state === 'fail' ? <Icon name="close" size={14} /> : <span className="dot" />}</span>
-      <span className="spec-label">{L(spec.label)}{spec.over === 'pvt' && <span className="tag">PVT</span>}{spec.over === 'mc' && <span className="tag">{spec.stat === 'abs3sigma' ? 'MC |μ|+3σ' : 'MC'}</span>}</span>
+      <span className="spec-label" title={L(spec.label)}>{L(spec.label)}{spec.over === 'pvt' && <span className="tag">PVT</span>}{spec.over === 'mc' && <span className="tag">{spec.stat === 'abs3sigma' ? 'MC |μ|+3σ' : 'MC'}</span>}</span>
       <span className="spec-target">{fmtTarget(spec)}</span>
       {r && !stale && (
         <span className="spec-value">
@@ -74,6 +75,21 @@ function SpecRow({ spec, r, stale, prev, flash }: { spec: Spec; r?: SpecResult; 
       )}
       <span className="sr-only">{state === 'pass' ? t('spec.pass') : state === 'fail' ? t('spec.fail') : t('spec.pending')}</span>
     </li>
+  );
+}
+
+/** One tier of bonus specs. When the panel is short on room (data-fit 3) it collapses to its header,
+ *  which shows how many of its specs pass and opens on click. */
+export function BonusTier({ k, passed, total, children }: { k: number; passed: number; total: number; children: ReactNode }) {
+  const { t } = useT();
+  const [open, setOpen] = useState(false);
+  return (
+    <div className={`bonus-tier${open ? ' open' : ''}`}>
+      <h3 className="bonus"><button className="tier-head" onClick={() => setOpen(!open)} aria-expanded={open}>
+        {t('brief.bonus')} <span className="muted">{'★'.repeat(k + 2)}</span><span className="tier-count">{passed}/{total}</span>
+      </button></h3>
+      {children}
+    </div>
   );
 }
 
@@ -112,24 +128,20 @@ export function BriefPanel({ level, best, onIntro, paused }: { level: Level; bes
     const passing = score.main.filter((r) => r?.pass).length + (score.bonus ?? []).flat().filter((r) => r?.pass).length;
     return { gen: hist.gen, passing, pass: score.stars > 0 };
   }, [score]); // eslint-disable-line react-hooks/exhaustive-deps
+  const aside = useRef<HTMLElement>(null);
+  useFit(aside);
   const rowKey = (id: string) => (hist.flipped.includes(id) ? `${id}-${hist.gen}` : id);
   const flash = (id: string) => !stale && hist.flipped.includes(id);
   return (
-    <aside className="brief" aria-label={t('brief.title')}>
+    <aside className="brief" ref={aside} aria-label={t('brief.title')}>
       <div className="brief-head" data-tour="stars">
         <span className="level-id">{level.id}</span>
         <h2>{L(level.title)}</h2>
         <Stars n={best} max={maxStars(level)} /><PeekBadge levelId={level.id} />
+        {onIntro && <button data-tour="cards" className="intro-chip" onClick={onIntro} title={t('intro.open')}><Icon name="cards" size={15} /> {t('intro.short')}</button>}
       </div>
       {level.part && <IpStepper levelId={level.id} part={level.part} onGo={(id) => { location.hash = `level/${id}`; }} />}
-      {onIntro && <button data-tour="cards" className="intro-btn" onClick={onIntro}><Icon name="cards" size={15} /> {t('intro.open')}</button>}
-      <section className="brief-group brief-coach">
-        <div className="mentor">
-          <span className="avatar"><Mentor size={36} /></span>
-          <p><Glossed text={L(level.story)} /></p>
-        </div>
-        <FormulaCard levelId={level.id} />
-      </section>
+      <CoachCard levelId={level.id} story={<p><Glossed text={L(level.story)} /></p>} />
       <section className="brief-group brief-task">
       <MissionPin level={level} />
       {level.guide && (
@@ -141,12 +153,11 @@ export function BriefPanel({ level, best, onIntro, paused }: { level: Level; bes
         {level.specs.map((sp, i) => <SpecRow key={rowKey(sp.id)} spec={sp} r={score?.main[i]} stale={stale} prev={hist.prev[sp.id]} flash={flash(sp.id)} />)}
       </ul>
       {level.stars?.map((tier, k) => (
-        <div key={k}>
-          <h3 className="bonus">{t('brief.bonus')} <span className="muted">{'★'.repeat(k + 2)}</span></h3>
+        <BonusTier key={k} k={k} total={tier.length} passed={stale ? 0 : tier.filter((_, i) => score?.bonus[k]?.[i]?.pass).length}>
           <ul className="specs">
             {tier.map((sp, i) => <SpecRow key={rowKey(sp.id)} spec={sp} r={score?.bonus[k]?.[i]} stale={stale} prev={hist.prev[sp.id]} flash={flash(sp.id)} />)}
           </ul>
-        </div>
+        </BonusTier>
       ))}
       {stale && s.status === 'done' && <p className="note">{t('brief.stale')}</p>}
 

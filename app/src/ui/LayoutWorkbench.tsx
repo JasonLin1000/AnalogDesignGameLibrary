@@ -13,13 +13,14 @@ import { checkLayout, checkLayoutFull, layoutArea, needsSim, type LayoutCheck, t
 import { simulate } from '../sim/client';
 import { sfx } from '../game/sfx';
 import { LdePane, PostPane, WaferMap } from './LayoutResults';
-import { fmtValue } from './BriefPanel';
+import { BonusTier, fmtValue } from './BriefPanel';
+import { useFit } from './fit';
 import { useLayout } from '../layout/store';
 import { LAYERS, LAYER, type Layout } from '../layout/types';
 import { Stars } from './BriefPanel';
 import { StaticSchematic } from './StaticSchematic';
 import { SuccessModal } from './SuccessModal';
-import { FormulaCard } from './FormulaCard';
+import { CoachCard } from './FormulaCard';
 import type { AnyLevel } from '../levels/types';
 import { IntroCards, hasIntro, introSeen } from './IntroCards';
 import { forgetLevel } from '../game/backup';
@@ -33,7 +34,7 @@ import { FormulaDock } from './FormulaDock';
 import { MISSIONS } from '../levels/missions';
 import { NextLevelButton } from './NextLevelButton';
 import { GuidePanel } from './GuidePanel';
-import { Icon, Mentor } from './Icon';
+import { Icon } from './Icon';
 
 const draftKey = (id: string) => `adg.layout.${id}`;
 const loadDraft = (id: string): Layout | null => { try { const s = localStorage.getItem(draftKey(id)); return s ? JSON.parse(s) : null; } catch { return null; } };
@@ -71,6 +72,8 @@ export function LayoutWorkbench({ level, onExit, onGoto }: { level: LayoutLevel;
   const fitRef = useRef<() => void>(() => {});
   // checks this visit (the 10-1 riddle wants a clean first check)
   const checks = useRef(0);
+  const asideRef = useRef<HTMLElement>(null);
+  useFit(asideRef);
   useEffect(() => { checks.current = 0; }, [level.id, redo]);
 
   useEffect(() => {
@@ -164,7 +167,7 @@ export function LayoutWorkbench({ level, onExit, onGoto }: { level: LayoutLevel;
     return (
       <li key={s.id} className={`spec ${state}`}>
         <span className="spec-icon" aria-hidden="true">{state === 'pass' ? <Icon name="check" size={14} /> : state === 'fail' ? <Icon name="close" size={14} /> : <span className="dot" />}</span>
-        <span className="spec-label">{L(s.label)}</span><span className="spec-target" />
+        <span className="spec-label" title={L(s.label)}>{L(s.label)}</span><span className="spec-target" />
         {val && <span className="spec-value">{val}</span>}
       </li>
     );
@@ -202,21 +205,19 @@ export function LayoutWorkbench({ level, onExit, onGoto }: { level: LayoutLevel;
         <button className="link" data-tour="redo" onClick={restart}>{t('wb.redo')}</button>
       </div>
       <div className="wb-main">
-        <aside className="brief" aria-label={t('brief.title')}>
-          <div className="brief-head"><span className="level-id">{level.id}</span><h2>{L(level.title)}</h2><Stars n={progress.stars[level.id] ?? 0} max={maxStars(level)} /><PeekBadge levelId={level.id} /></div>
-          {<button data-tour="cards" className="intro-btn" onClick={() => setIntro(true)}><Icon name="cards" size={15} /> {t('intro.open')}</button>}
-          <section className="brief-group brief-coach">
-            <div className="mentor"><span className="avatar"><Mentor size={36} /></span><p>{L(level.story)}</p></div>
-            <FormulaCard levelId={level.id} />
-          </section>
+        <aside className="brief" ref={asideRef} aria-label={t('brief.title')}>
+          <div className="brief-head"><span className="level-id">{level.id}</span><h2>{L(level.title)}</h2><Stars n={progress.stars[level.id] ?? 0} max={maxStars(level)} /><PeekBadge levelId={level.id} />
+            <button data-tour="cards" className="intro-chip" onClick={() => setIntro(true)} title={t('intro.open')}><Icon name="cards" size={15} /> {t('intro.short')}</button></div>
+          <CoachCard levelId={level.id} story={<p>{L(level.story)}</p>} />
           <section className="brief-group brief-task">
           <MissionPin level={level} />
           {level.guide && <GuidePanel levelId={level.id} steps={level.guide} ctx={{ kind: 'lay', doc: st.doc, layer: st.layer, rulers: st.rulers.length, tool: st.tool.kind, editing: st.editing !== null, passed: (progress.stars[level.id] ?? 0) > 0 }} />}
           <h3>{t('brief.specs')} <span className="muted">★</span></h3>
           <ul className="specs" data-tour="specs">{level.specs.map((s, i) => specRow(s, r?.main[i]))}</ul>
           {level.stars?.map((tier, k) => (
-            <div key={k}><h3 className="bonus">{t('brief.bonus')} <span className="muted">{'★'.repeat(k + 2)}</span></h3>
-              <ul className="specs">{tier.map((s, i) => specRow(s, r?.bonus[k]?.[i]))}</ul></div>
+            <BonusTier key={k} k={k} total={tier.length} passed={stale ? 0 : tier.filter((_, i) => r?.bonus[k]?.[i]?.pass).length}>
+              <ul className="specs">{tier.map((s, i) => specRow(s, r?.bonus[k]?.[i]))}</ul>
+            </BonusTier>
           ))}
           <p className="note">{t('lay.areaNow', { a: layoutArea(st.doc).toFixed(2) })}</p>
           {stale && <p className="note">{t('brief.stale')}</p>}

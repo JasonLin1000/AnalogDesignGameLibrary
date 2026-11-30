@@ -537,4 +537,9 @@ export const zhTW = {
   'riddle.tip': "這一關藏著一個成就。猜猜謎語在說什麼，試試看！做錯事有時候也有收穫。",
   'achv.riddles': "關卡謎語",
   'achv.riddlesIntro': "每一關都藏著一個成就，只給你一句謎語。找到 {n} / {total} 個。",
+  'intro.short': "小卡",
+  'coach.mentor': "歐姆說",
+  'coach.fold': "收起來（再點一次打開）",
+  'guide.more': "看全部步驟",
+  'guide.less': "只看目前這一步",
 };

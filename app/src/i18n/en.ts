@@ -539,4 +539,9 @@ export const en: Record<keyof typeof zhTW, string> = {
   'riddle.tip': "This level hides an achievement. Guess what the riddle means and try it! Sometimes breaking things pays.",
   'achv.riddles': "Level riddles",
   'achv.riddlesIntro': "Every level hides an achievement, with only a riddle to go on. Found {n} / {total}.",
+  'intro.short': "Cards",
+  'coach.mentor': "Ohm says",
+  'coach.fold': "Fold away (click again to open)",
+  'guide.more': "Show every step",
+  'guide.less': "Show the current step only",
 };
