@@ -103,8 +103,8 @@ export const compensationLevel: Level = {
   id: '5-1b', chapter: 5, part: twoStagePart(2),
   title: L('Miller 補償：讓它不振盪', 'Miller compensation: stop the ringing'),
   story: L(
-    '兩級都接好了（第一級 5T OTA、第二級你剛做的共源級），增益很大——但相位掉得太快，一接成回授就會振盪。你的工作只有一件：在 x1 和 out 之間放上補償網路。',
-    'Both stages are wired (a 5T OTA, then the common-source stage you just built) and the gain is huge — but the phase falls too fast and it would oscillate in feedback. Your only job: add the compensation network between x1 and out.',
+    '兩級都接好了（第一級 5T OTA、第二級是和 5-1a 一樣的共源級），增益很大——但相位掉得太快，一接成回授就會振盪。你的工作只有一件：在 x1 和 out 之間放上補償網路。',
+    'Both stages are wired (a 5T OTA, then a common-source stage like your 5-1a) and the gain is huge — but the phase falls too fast and it would oscillate in feedback. Your only job: add the compensation network between x1 and out.',
   ),
   objective: L('在 x1 → Rz → Cc → out 放入補償：A0 ≥ 60 dB、UGB ≥ 5 MHz、相位邊限 ≥ 45°。', 'Add x1 → Rz → Cc → out: A0 ≥ 60 dB, UGB ≥ 5 MHz, phase margin ≥ 45°.'),
   concept: {

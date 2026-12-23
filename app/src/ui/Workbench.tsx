@@ -27,6 +27,7 @@ import { MISSIONS } from '../levels/missions';
 import { StatusBar, Toolbar } from './Toolbar';
 import { Icon } from './Icon';
 import { trackPass, trackRiddleSim, trackSim, type Achievement } from '../game/achievements';
+import { keepDesign } from '../game/library';
 import { parParts, playerPartCount, useRecords, type Metric, type Rec } from '../game/records';
 import { circuitHeat, supplyPower } from '../sim/heat';
 import { mosRegion } from '../sim/measure';
@@ -108,6 +109,7 @@ export function Workbench({ level, onExit, onGoto }: { level: Level | null; onEx
       const starsBefore = useProgress.getState().stars;
       const before = starsBefore[level.id] ?? 0;
       progress.record(level.id, s.score.stars, !assisted.has(level.id));
+      keepDesign(level, ed.sch, s.score);
       const opened = before === 0 ? newlyUnlocked(starsBefore, useProgress.getState().stars) : [];
       // design record: parts added, supply power, time since opening the level, simulations this visit
       const par = parParts(level);

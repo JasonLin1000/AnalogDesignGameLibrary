@@ -24,6 +24,9 @@ function audio(): AudioContext | null {
   } catch { return null; }
 }
 
+/** The shared context, for players that build their own graph (null while muted or unsupported). */
+export const audioContext = audio;
+
 function tone(freq: number, start: number, dur: number, type: OscillatorType = 'sine', gain = 0.12) {
   const a = audio();
   if (!a) return;
@@ -40,6 +43,23 @@ function tone(freq: number, start: number, dur: number, type: OscillatorType = '
 }
 
 export const sfx = {
+  /** A capacitor charging: a hum whose pitch and brightness follow its voltage (0–1). */
+  charge(): { set: (v: number) => void; stop: () => void } | null {
+    const a = audio();
+    if (!a) return null;
+    const o = a.createOscillator(), f = a.createBiquadFilter(), g = a.createGain();
+    o.type = 'sawtooth'; o.frequency.value = 55; f.type = 'lowpass'; f.frequency.value = 200; f.Q.value = 6; g.gain.value = 0;
+    o.connect(f).connect(g).connect(a.destination); o.start();
+    return {
+      set(v) { const n = a.currentTime; o.frequency.setTargetAtTime(55 + 110 * v, n, 0.03); f.frequency.setTargetAtTime(200 + 2200 * v * v, n, 0.03); g.gain.setTargetAtTime(0.02 + 0.05 * v, n, 0.03); },
+      stop() { g.gain.setTargetAtTime(0, a.currentTime, 0.05); o.stop(a.currentTime + 0.4); },
+    };
+  },
+  /** Power reaching the whole chip: a low thump, then an open chord blooming upwards. */
+  powerOn() {
+    tone(55, 0, 0.9, 'sine', 0.3); tone(110, 0, 0.6, 'triangle', 0.12);
+    [220, 329.63, 440, 554.37, 659.25, 880, 1108.73].forEach((f, i) => tone(f, 0.08 + i * 0.11, 2.6 - i * 0.18, i < 3 ? 'triangle' : 'sine', 0.06));
+  },
   /** Rising arpeggio, one note per star plus a final chord. */
   success(stars: number) {
     const notes = [523.25, 659.25, 783.99, 1046.5];

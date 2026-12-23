@@ -6,12 +6,12 @@ import { useT } from '../i18n';
 import { EVERY_LEVEL } from '../levels';
 import { maxStars } from '../levels/evaluate';
 import type { AnyLevel } from '../levels/types';
-import { Stars } from './BriefPanel';
 import { Confetti } from './Confetti';
-import { Modal } from './Dialogs';
+import { WinStage } from './WinStage';
 import { Icon, Mentor } from './Icon';
-import { ChipCard } from './ChipCard';
 import { chipLevels } from '../levels/projects';
+import { ROLES, usedIn } from '../levels/product';
+import { CHAIN } from '../sim/chip';
 import { mentorLine, passMood } from '../game/mentor';
 import { ACHV_XP, type Achievement } from '../game/achievements';
 import { METRICS } from '../game/records';
@@ -38,15 +38,15 @@ export function SuccessModal({ level, stars, onNext, onStay, hasNext, design, ac
   const total = Object.values(progress.stars).reduce((a, b) => a + b, 0);
   const onChip = chipLevels(level.chapter).some((l) => l.id === level.id);
   const firstPass = design ? !design.prev : open.length > 0;
-  const mood = passMood({ stars, max, peeked: assisted.has(level.id), fails: Math.max(0, (design?.rec.sims ?? 1) - 1), chipDone: onChip && firstPass && chapterComplete(progress.stars, level.chapter) });
+  const chipDone = onChip && firstPass && chapterComplete(progress.stars, level.chapter);
+  const mood = passMood({ stars, max, peeked: assisted.has(level.id), fails: Math.max(0, (design?.rec.sims ?? 1) - 1), chipDone });
   const [seed] = useState(() => Math.floor(Math.random() * 1000));
   const totalMax = EVERY_LEVEL.reduce((a, l) => a + maxStars(l), 0);
   return (
     <>
-      <Confetti run={stars === max || graduate} />
-      <Modal title={graduate ? t('grad.title') : t('success.title')} onClose={onStay}>
+      <Confetti run={graduate || chipDone} />
+      <WinStage level={level} stars={stars} max={max} first={firstPass} whole={graduate} title={graduate ? t('grad.title') : t('success.title')} onClose={onStay}>
         <div className="success">
-          <div className="big-stars pop"><Stars n={stars} max={max} /></div>
           {assisted.has(level.id) && <p className="note peek-note"><span className="peek-badge" aria-hidden>💡</span> {t('success.peeked')}</p>}
           {!graduate && (
             <div className="mentor success-mentor">
@@ -54,7 +54,6 @@ export function SuccessModal({ level, stars, onNext, onStay, hasNext, design, ac
               <p>{L(mentorLine(mood, seed))}</p>
             </div>
           )}
-          {!graduate && onChip && <ChipCard chapterId={level.chapter} highlight={firstPass ? level.id : undefined} compact />}
           {graduate ? (
             <div className="certificate">
               <div className="cert-seal" aria-hidden="true">⏚</div>
@@ -85,6 +84,15 @@ export function SuccessModal({ level, stars, onNext, onStay, hasNext, design, ac
               </div>
             </div>
           )}
+          {ROLES[level.id] && (
+            <div className="codex-card product-card">
+              <span className="codex-tag"><Icon name="chip" size={12} /> {t('role.tag')}</span>
+              <h4>{L(ROLES[level.id].part)}</h4>
+              <p>{L(ROLES[level.id].job)}</p>
+              {design && usedIn(level.id).length > 0 && <p className="kept">{t('reuse.kept', { ids: usedIn(level.id).join('、') })}</p>}
+              {design && (CHAIN as readonly string[]).includes(level.id) && <button className="link" onClick={() => { location.hash = 'chip'; }}><Icon name="sound" size={14} /> {t('lab.open')}</button>}
+            </div>
+          )}
           <div className="codex-card">
             <span className="codex-tag">{t('success.codex')}</span>
             <h4>{L(level.concept.title)}</h4>
@@ -92,10 +100,10 @@ export function SuccessModal({ level, stars, onNext, onStay, hasNext, design, ac
           </div>
           <div className="actions">
             <button onClick={onStay}>{t('success.stay')}</button>
-            {hasNext && <button className="primary" onClick={onNext}>{t('success.next')} →</button>}
+            {hasNext && <button className="primary" autoFocus onClick={onNext}>{t('success.next')} →</button>}
           </div>
         </div>
-      </Modal>
+      </WinStage>
     </>
   );
 }

@@ -8,7 +8,7 @@ export type Mood = 'perfect' | 'pass' | 'persist' | 'peeked' | 'chipDone' | 'stu
 export const LINES: Record<Mood, Localized[]> = {
   perfect: [
     L('滿分！這個設計我會拿去給其他工程師看。', 'Full marks! I\'m showing this design to the other engineers.'),
-    L('三顆星，乾淨俐落。你有當類比設計師的天分。', 'Three stars, clean and tidy. You have a knack for analog design.'),
+    L('滿星，乾淨俐落。你有當類比設計師的天分。', 'Full stars, clean and tidy. You have a knack for analog design.'),
     L('完美。連我都挑不出毛病。', 'Perfect. Even I can\'t find a flaw.'),
   ],
   pass: [
@@ -25,8 +25,8 @@ export const LINES: Record<Mood, Localized[]> = {
     L('現在你知道答案了，隔幾天再自己做一次，就會真的記住。', 'Now you know the answer. Redo it yourself in a few days and it will really stick.'),
   ],
   chipDone: [
-    L('這一章的晶片完成了！拍張照留念吧。', 'This chapter\'s chip is finished! Take a picture to remember it.'),
-    L('整顆晶片都亮起來了，你又往前走了一大步。', 'The whole chip lights up. That\'s a big step forward.'),
+    L('這一章負責的部分完成了！去首頁看看它在晶片上的位置。', 'This chapter\'s section is finished! See where it sits on the chip.'),
+    L('這一整區都亮起來了，你又往前走了一大步。', 'The whole section lights up. That\'s a big step forward.'),
   ],
   stuck: [
     L('卡住了嗎？看看下一個提示，或回去翻翻教學卡。', 'Stuck? Try the next hint, or flip back through the tutorial cards.'),

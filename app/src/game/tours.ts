@@ -13,7 +13,7 @@ export const TOURS: Record<TourId, TourStep[]> = {
     { target: null, text: L('嗨，我是歐姆！我來帶你看一下這個實驗室怎麼用，只要一分鐘。隨時可以按「跳過」。', 'Hi, I\'m Ohm! Let me show you around the lab. It takes a minute, and you can skip any time.') },
     { target: 'home-mission', text: L('這裡是你目前的任務：哪一關、要做什麼。', 'This is your current mission: which level, and what to build.') },
     { target: 'home-start', text: L('按這個按鈕就會進入關卡，開始動手。', 'Press this to enter the level and start building.') },
-    { target: 'tree', text: L('這是技能樹。打勾的是過關的，亮著的是可以玩的，有鎖的要先完成前面的關卡。有些地方可以自己選要先走哪一條路。', 'This is the skill tree. Ticks are passed levels, lit ones are playable, and locked ones need earlier levels first. In places you can choose which path to take.') },
+    { target: 'tree', text: L('這顆晶片就是你的地圖：一大塊是一章，一小格是一關。過關的格子會通電發亮，橘框的可以玩，有鎖的要先完成前面的關卡。可以拖曳、滾輪放大，走近一點看。', 'This chip is your map: each block is a chapter, each cell a level. Passed cells light up, orange frames are playable, and locked ones need earlier levels first. Drag, or scroll to look closer.') },
     { target: 'nav-basics', text: L('完全沒學過電學也沒關係！「基礎訓練營」用小遊戲教你電壓、電流這些基本觀念。', 'Never studied electricity? No problem: the Boot camp teaches voltage, current and the other basics with small games.') },
     { target: 'nav-codex', text: L('每過一關就會解鎖一張圖鑑卡，忘記了可以回來翻。', 'Every level you pass unlocks a codex card you can look back at.') },
     { target: 'nav-settings', text: L('字太小、想換語言或深色模式，都在設定裡。每個頁面右上角的「?」可以重看這段導覽。', 'Text too small, another language, or dark mode? It\'s all in Settings. The "?" button at the top right replays this tour.') },

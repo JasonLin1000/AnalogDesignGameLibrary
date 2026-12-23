@@ -21,11 +21,12 @@ import { BasicsPage } from './ui/BasicsPage';
 import { GlossaryTip } from './ui/Glossary';
 
 type Route =
-  | { page: 'home' } | { page: 'level'; id: string } | { page: 'sandbox' } | { page: 'codex' }
+  | { page: 'home'; lab?: boolean } | { page: 'level'; id: string } | { page: 'sandbox' } | { page: 'codex' }
   | { page: 'editor'; id?: string } | { page: 'custom'; id: string } | { page: 'settings' } | { page: 'achv' } | { page: 'basics'; lesson?: string };
 
 function parseHash(): Route {
   const h = location.hash.replace(/^#\/?/, '');
+  if (h === 'chip') return { page: 'home', lab: true };
   if (h === 'sandbox') return { page: 'sandbox' };
   if (h === 'codex') return { page: 'codex' };
   if (h === 'settings') return { page: 'settings' };
@@ -77,7 +78,7 @@ export function App() {
           {pageTour && <TourButton tour={pageTour} />}
         </nav>
       </header>
-      {route.page === 'home' && <HomeScreen onPlay={(id) => go(`level/${id}`)} onSandbox={() => go('sandbox')} />}
+      {route.page === 'home' && <HomeScreen key={String(!!route.lab)} lab={route.lab} onPlay={(id) => go(`level/${id}`)} onSandbox={() => go('sandbox')} />}
       {route.page === 'level' && (() => {
         const lv = findLevel(route.id)!;
         return isLayoutLevel(lv)

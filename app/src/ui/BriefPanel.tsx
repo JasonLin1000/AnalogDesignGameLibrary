@@ -6,6 +6,7 @@ import { circuitToSchematic } from '../levels/autoplace';
 import { answerOf, demoStep } from '../levels/demo';
 import { HintLadder, PeekBadge } from './HintLadder';
 import { MissionPin } from './MissionCard';
+import { ReuseCard } from './ReuseCard';
 import { RiddleChip } from './RiddleChip';
 import { PARTS } from '../schematic/parts';
 import { useSession } from '../game/session';
@@ -144,6 +145,7 @@ export function BriefPanel({ level, best, onIntro, paused }: { level: Level; bes
       <CoachCard levelId={level.id} story={<p><Glossed text={L(level.story)} /></p>} />
       <section className="brief-group brief-task">
       <MissionPin level={level} />
+      <ReuseCard levelId={level.id} />
       {level.guide && (
         <GuidePanel levelId={level.id} steps={level.guide} ctx={{ kind: 'sch', sch, start: level.start, circuit, simulated: s.status === 'done' || s.status === 'error', passed: best > 0 || (score?.stars ?? 0) > 0 }} />
       )}

@@ -11,7 +11,7 @@ export function Confetti({ run }: { run: boolean }) {
     cv.width = innerWidth * dpr; cv.height = innerHeight * dpr;
     const g = cv.getContext('2d')!;
     g.scale(dpr, dpr);
-    const colors = ['#facc15', '#22c55e', '#3b82f6', '#ec4899', '#f97316', '#a855f7'];
+    const colors = ['#ffc66b', '#e8b662', '#5ee0d0', '#ce5c56', '#f4d8a0', '#a8648e'] /* the colours of the die */;
     const parts = Array.from({ length: 160 }, () => ({
       x: innerWidth / 2 + (Math.random() - 0.5) * 200, y: innerHeight * 0.35,
       vx: (Math.random() - 0.5) * 14, vy: -Math.random() * 14 - 4,

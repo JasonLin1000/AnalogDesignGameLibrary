@@ -13,8 +13,10 @@ function niceStep(range: number, target: number) {
   return (n < 1.5 ? 1 : n < 3 ? 2 : n < 7 ? 5 : 10) * mag;
 }
 
-export function Plot({ x, logX, logY, series: rawSeries, xUnit, yUnit, height = 220 }: {
+export function Plot({ x, logX, logY, series: rawSeries, xUnit, yUnit, height = 220, sweep }: {
   x: ArrayLike<number>; logX?: boolean; logY?: boolean; series: Series[]; xUnit: string; yUnit: string; height?: number;
+  /** Draw new data from left to right, like a scope. */
+  sweep?: boolean;
 }) {
   // log-Y: plot log10 of the values, label ticks as powers of ten
   const series = logY ? rawSeries.map((s) => ({ ...s, y: Array.from(s.y, (v) => (v > 0 ? Math.log10(v) : NaN)) })) : rawSeries;
@@ -31,6 +33,18 @@ export function Plot({ x, logX, logY, series: rawSeries, xUnit, yUnit, height = 
     ro.observe(el);
     return () => ro.disconnect();
   }, []);
+
+  // 0 → 1 while a new trace is being drawn
+  const [shown, setShown] = useState(1);
+  useEffect(() => {
+    if (!sweep || window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) return;
+    const t0 = performance.now();
+    let raf = 0;
+    const tick = (now: number) => { const k = Math.min(1, (now - t0) / 650); setShown(1 - (1 - k) ** 2); if (k < 1) raf = requestAnimationFrame(tick); };
+    setShown(0);
+    raf = requestAnimationFrame(tick);
+    return () => { cancelAnimationFrame(raf); setShown(1); };
+  }, [x, sweep]);
 
   const L = 64, R = 14, T = 10, B = 28;
   const n = x.length;
@@ -86,11 +100,12 @@ export function Plot({ x, logX, logY, series: rawSeries, xUnit, yUnit, height = 
     g.save(); g.translate(12, (T + height - B) / 2); g.rotate(-Math.PI / 2); g.textAlign = 'center'; g.fillText(yUnit, 0, 0); g.restore();
     g.textAlign = 'right'; g.textBaseline = 'bottom'; g.fillText(xUnit, width - R, height - 1);
     // traces
-    g.save(); g.beginPath(); g.rect(L, T, width - L - R, height - T - B); g.clip();
+    g.save(); g.beginPath(); g.rect(L, T, (width - L - R) * shown, height - T - B); g.clip();
     for (const s of [...series.filter((q) => q.faint), ...series.filter((q) => !q.faint)]) {
       g.lineWidth = s.faint ? 1 : 2;
       g.globalAlpha = s.faint ? 0.35 : 1;
       g.strokeStyle = s.color.startsWith('var(') ? col(s.color.slice(4, -1)) : s.color;
+      g.shadowColor = g.strokeStyle; g.shadowBlur = s.faint ? 0 : 9; // phosphor glow
       g.beginPath();
       let started = false;
       for (let i = 0; i < n; i++) {
@@ -101,7 +116,7 @@ export function Plot({ x, logX, logY, series: rawSeries, xUnit, yUnit, height = 
       }
       g.stroke();
     }
-    g.globalAlpha = 1;
+    g.globalAlpha = 1; g.shadowBlur = 0;
     g.restore();
     // hover readout
     if (hover !== null && n) {

@@ -3,6 +3,7 @@ import { useSession, type Probe } from '../game/session';
 import { useT } from '../i18n';
 import { nodeMag, nodePhaseDeg, nodeRe, plotFor, toDb, xVector, type SimResult } from '../sim/measure';
 import type { Plot as RawPlot } from '../sim/raw';
+import { ListenBar } from '../ui/ListenBar';
 import { Plot, TRACE_COLORS, type Series } from './Plot';
 
 function xAxis(kind: string, p: RawPlot): { x: string; logX: boolean } {
@@ -47,6 +48,7 @@ export function WaveformPanel() {
           <label className="check small"><input type="checkbox" checked={overlay} onChange={(e) => setOverlay(e.target.checked)} /> {t('wave.overlay', { n: others.length })}</label>
         )}
       </div>
+      <ListenBar res={res} node={groups.find((g) => g.kind === 'ac')?.probes[0]?.node ?? (plotFor(res, 'ac')?.byName.has('out') ? 'out' : undefined)} />
       {groups.map((g) => {
         const series: Series[] = [];
         const ax = xAxis(g.kind, g.plot);
@@ -60,7 +62,7 @@ export function WaveformPanel() {
           return (
             <section key={g.key} className="wave-group">
               <header><strong>{t('analysis.noise')}</strong></header>
-              <Plot x={xVector(g.plot)} logX logY series={series} xUnit="Hz" yUnit="V/√Hz" />
+              <Plot sweep x={xVector(g.plot)} logX logY series={series} xUnit="Hz" yUnit="V/√Hz" />
             </section>
           );
         }
@@ -90,7 +92,7 @@ export function WaveformPanel() {
               </span>
             </header>
             {series.length ? (
-              <Plot x={xVector(g.plot)} logX={ax.logX} series={series} xUnit={ax.x} yUnit={unit} />
+              <Plot sweep x={xVector(g.plot)} logX={ax.logX} series={series} xUnit={ax.x} yUnit={unit} />
             ) : <p className="empty">{t('wave.noTraces')}</p>}
           </section>
         );

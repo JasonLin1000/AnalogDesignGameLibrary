@@ -5,6 +5,7 @@ import { specNote } from '../game/specText';
 import { useT } from '../i18n';
 import { maxStars } from '../levels/evaluate';
 import { MISSIONS, type Mission } from '../levels/missions';
+import { ROLES } from '../levels/product';
 import { isLayoutLevel, type AnyLevel } from '../levels/types';
 import { PARTS } from '../schematic/parts';
 import { fmtTarget, fmtValue } from './BriefPanel';
@@ -15,6 +16,14 @@ import { Icon } from './Icon';
 export const missionOf = (level: AnyLevel): Mission => MISSIONS[level.id] ?? { goal: level.objective };
 
 const target = (s: { min?: number; max?: number; unit?: string }) => fmtTarget({ id: '', label: { 'zh-TW': '', en: '' }, measure: { kind: 'op' } as never, ...s });
+
+/** Which part of the hearing-aid chip a level makes. */
+export function RoleNote({ id }: { id: string }) {
+  const { t, L } = useT();
+  const role = ROLES[id];
+  if (!role) return null; // custom levels
+  return <p className="role-note"><Icon name="chip" size={15} /><span><b>{t('role.is', { part: L(role.part) })}</b> {L(role.job)}</span></p>;
+}
 
 export function MissionView({ level }: { level: AnyLevel }) {
   const { t, L } = useT();
@@ -28,6 +37,7 @@ export function MissionView({ level }: { level: AnyLevel }) {
         <p className="mission-goal-text"><Glossed text={L(m.goal)} /></p>
         {m.why && <p className="mission-why">{L(m.why)}</p>}
       </section>
+      <RoleNote id={level.id} />
       {!layout && level.palette.length > 0 && (
         <section>
           <h5><Icon name="wrench" size={15} /> {t('mission.given')}</h5>
@@ -95,6 +105,7 @@ export function MissionPin({ level }: { level: AnyLevel }) {
       <button className="mission-pin" data-mission-pin data-tour="mission" onClick={() => setOpen(true)} title={t('mission.reopen')}>
         <span className="mission-pin-head"><Icon name="flask" size={14} /> {t('brief.objective')}{m.calc && <span className="tag">{t('mission.calcTag')}</span>}<Icon name="arrowRight" size={13} /></span>
         <span className="mission-pin-goal">{L(m.goal)}</span>
+        {ROLES[level.id] && <span className="mission-pin-role"><Icon name="chip" size={12} /> {L(ROLES[level.id].part)}</span>}
       </button>
       {open && (
         <Modal title={t('mission.title', { id: level.id })} onClose={() => setOpen(false)}>
