@@ -13,7 +13,7 @@ export function PartsPanel() {
   const items: PaletteItem[] = ed.palette ?? SANDBOX.map((kind) => ({ kind }));
   const all: PaletteItem[] = [...items, { kind: 'GND' }];
   return (
-    <aside className="parts-panel" aria-label={t('parts.title')}>
+    <aside data-tour="parts" className="parts-panel" aria-label={t('parts.title')}>
       <h3>{t('parts.title')}</h3>
       <div className="parts-list">
         {all.map((it) => {

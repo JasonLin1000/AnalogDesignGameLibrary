@@ -40,8 +40,9 @@ export const ctatLevel: Level = {
     ),
   },
   hints: [
-    L('電流源的 p 端接 vdd、n 端接 e（電流從 p 流經電流源到 n，再流進 Q1 的射極）。', 'Current source p to vdd, n to e (current flows from p through the source to n, then into Q1\'s emitter).'),
-    L('★★：把 VEB 精準調到 0.75 V ± 5 mV。電流每 ×10，VEB 約 +60 mV。', '★★: tune VEB to 0.75 V ± 5 mV. Every ×10 in current adds about 60 mV.'),
+    L('電流源的 p 端接 vdd、n 端接 e：電流從 p 流經電流源到 n，再流進 Q1 的射極。', 'Current source p to vdd, n to e: current flows from p through the source to n, then into Q1\'s emitter.'),
+    L('VEB 會隨電流慢慢變：電流每 ×10，VEB 約 +60 mV。', 'VEB changes slowly with current: every ×10 in current adds about 60 mV.'),
+    L('電流源用 1 µA 左右，VEB 會落在約 0.75 V。★★ 要再微調到 0.75 V ± 5 mV。', 'About 1 µA puts VEB near 0.75 V. For ★★, fine-tune it to 0.75 V ± 5 mV.'),
   ],
   palette: [{ kind: 'I', max: 1, params: { dc: '1u' } }],
   start: ctatStart,
@@ -131,8 +132,9 @@ export const passLevel: Level = {
     ),
   },
   hints: [
+    L('PFET 的源極接 vin、閘極接 vg、汲極接 out。它像一個水閥，W 越大閥門越寬。', 'PFET source to vin, gate to vg, drain to out. It works like a valve: the bigger W, the wider the valve.'),
     L('先試 W = 50 µm，看 out 是多少，再決定要放大幾倍。', 'Try W = 50 µm first, read out, then decide how much bigger you need.'),
-    L('★★ 要在所有 corner 都過：看「Corner / MC」分頁哪個最差。★★★ 再把總 W 壓到 180 µm 以下——用 nf 分成多個 finger 不會改變總 W。', '★★ must pass at every corner: check the "Corners / MC" tab for the worst. ★★★ also keeps the total W at or below 180 µm — splitting into fingers (nf) does not change the total W.'),
+    L('W = 120 µm、L = 0.15 µm、nf = 4 就夠了。★★ 要在所有 corner 都過；★★★ 總 W 要 ≤ 180 µm（分成多個 finger 不會改變總 W）。', 'W = 120 µm, L = 0.15 µm, nf = 4 is enough. ★★ must pass at every corner; ★★★ keeps the total W at or below 180 µm (fingers do not change the total W).'),
   ],
   palette: [{ kind: 'PFET', max: 1, params: { w: '20u', l: '0.15u', nf: '1' } }],
   start: passStart,

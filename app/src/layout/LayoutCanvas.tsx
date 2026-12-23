@@ -31,9 +31,11 @@ export function hitLayout(doc: Layout, p: { x: number; y: number }, tolNm: numbe
   return null;
 }
 
-export function LayoutCanvas({ violations, focus, highlight, heat, onNetPick, onFit }: {
+export function LayoutCanvas({ violations, focus, highlight, heat, onNetPick, onFit, answer }: {
   violations: Violation[]; focus: number | null; highlight: Highlight | null; heat?: Heat | null;
   onNetPick: (p: { x: number; y: number }) => void; onFit?: (fit: () => void) => void;
+  /** Reference layout drawn faintly on top (the answer hint tier). */
+  answer?: Layout | null;
 }) {
   const { t } = useT();
   const svgRef = useRef<SVGSVGElement>(null);
@@ -274,6 +276,7 @@ export function LayoutCanvas({ violations, focus, highlight, heat, onNetPick, on
           </g>
         ))}
         {shown.instances.map((i) => { const b = bbox(expandInstance(i)); return b ? <rect key={i.id} className="inst-box" x={b.x0} y={b.y0} width={b.x1 - b.x0} height={b.y1 - b.y0} strokeWidth={1 / k} strokeDasharray={`${4 / k} ${3 / k}`} /> : null; })}
+        {answer && flatten(answer).map((s, i) => <rect key={`a${i}`} className="lay-answer" x={s.x0} y={s.y0} width={s.x1 - s.x0} height={s.y1 - s.y0} stroke={LAYER[s.layer].color} strokeWidth={1.5 / k} strokeDasharray={`${5 / k} ${3 / k}`} />)}
         {ghost.map((g, i) => <rect key={`g${i}`} className="lay-ghost" x={g.box.x0} y={g.box.y0} width={g.box.x1 - g.box.x0} height={g.box.y1 - g.box.y0} stroke={LAYER[g.layer].color} strokeWidth={1.5 / k} />)}
         {selectedBoxes.map((b, i) => <rect key={`s${i}`} className="lay-sel" x={b.x0} y={b.y0} width={b.x1 - b.x0} height={b.y1 - b.y0} strokeWidth={2.5 / k} />)}
         {highlight?.boxes.map((b, i) => <rect key={`h${i}`} className="lay-net" x={b.x0} y={b.y0} width={b.x1 - b.x0} height={b.y1 - b.y0} strokeWidth={3 / k} />)}

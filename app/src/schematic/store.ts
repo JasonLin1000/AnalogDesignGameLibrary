@@ -29,6 +29,7 @@ interface EditorState {
   palette: PaletteItem[] | null; // null = sandbox (everything allowed)
   editing: string | null;        // part id whose property dialog is open
   askLabel: boolean;             // label-name prompt open
+  canPaste: boolean;             // something has been copied
 
   load: (sch: Schematic, palette: PaletteItem[] | null) => void;
   commit: (fn: (s: Schematic) => void) => void;
@@ -49,10 +50,18 @@ interface EditorState {
   rotateSelection: () => void;
   mirrorSelection: () => void;
   moveSelection: (dx: number, dy: number) => void;
+  selectAll: () => void;
+  copySelection: () => boolean;
+  cutSelection: () => void;
+  /** Paste the clipboard with its top-left corner at `at` (default: next to where it was copied). */
+  paste: (at?: Pt) => number;
+  duplicateSelection: () => void;
   updatePart: (id: string, name: string, params: Record<string, string>) => void;
 }
 
 let uid = 0;
+/** Copied items, shared across levels and the sandbox; `pastes` offsets repeated keyboard pastes. */
+let clipboard: { sch: Schematic; pastes: number } | null = null;
 const newId = (p: string) => `${p}${Date.now().toString(36)}${(uid++).toString(36)}`;
 const clone = (s: Schematic): Schematic => structuredClone(s);
 const HISTORY = 100;
@@ -85,6 +94,7 @@ export const useEditor = create<EditorState>((set, get) => ({
   palette: null,
   editing: null,
   askLabel: false,
+  canPaste: false,
 
   load: (sch, palette) => set((s) => ({
     sch: clone(sch), palette, past: [], future: [], selection: [], tool: { kind: 'select' },
@@ -175,6 +185,61 @@ export const useEditor = create<EditorState>((set, get) => ({
     const sel = new Set(get().selection);
     get().commit((s) => moveItems(s, sel, dx, dy));
   },
+
+  selectAll: () => {
+    const { sch } = get();
+    set({ selection: [...sch.parts, ...sch.wires, ...sch.labels].filter((x) => !x.locked).map((x) => x.id) });
+  },
+
+  copySelection: () => {
+    const sel = new Set(get().selection);
+    const { sch } = get();
+    const clip: Schematic = {
+      parts: sch.parts.filter((p) => sel.has(p.id)),
+      wires: sch.wires.filter((w) => sel.has(w.id)),
+      labels: sch.labels.filter((l) => sel.has(l.id)),
+    };
+    if (!clip.parts.length && !clip.wires.length && !clip.labels.length) return false;
+    clipboard = { sch: clone(clip), pastes: 0 };
+    set({ canPaste: true });
+    return true;
+  },
+
+  cutSelection: () => { if (get().copySelection()) get().deleteSelection(); },
+
+  paste: (at) => {
+    if (!clipboard) return 0;
+    const src = clipboard.sch;
+    const pts = [...src.parts.map((p) => ({ x: p.x, y: p.y })), ...src.wires.flatMap((w) => [w.a, w.b]), ...src.labels.map((l) => ({ x: l.x, y: l.y }))];
+    const x0 = Math.min(...pts.map((p) => p.x)), y0 = Math.min(...pts.map((p) => p.y));
+    clipboard.pastes++;
+    const [dx, dy] = at ? [at.x - x0, at.y - y0] : [2 * clipboard.pastes, 2 * clipboard.pastes];
+    const ids: string[] = [];
+    let skipped = 0;
+    get().commit((s) => {
+      const left = new Map<PartKind, number>();
+      for (const p of src.parts) {
+        if (!left.has(p.kind)) left.set(p.kind, get().remaining(p.kind));
+        if ((left.get(p.kind) ?? 0) <= 0) { skipped++; continue; } // over the level's part budget
+        left.set(p.kind, left.get(p.kind)! - 1);
+        const q: Part = { ...structuredClone(p), id: newId('p'), name: nextName(s, p.kind), x: p.x + dx, y: p.y + dy, locked: undefined };
+        s.parts.push(q); ids.push(q.id);
+      }
+      for (const w of src.wires) {
+        const q: Wire = { id: newId('w'), a: { x: w.a.x + dx, y: w.a.y + dy }, b: { x: w.b.x + dx, y: w.b.y + dy } };
+        s.wires.push(q); ids.push(q.id);
+      }
+      for (const l of src.labels) {
+        const q: Label = { id: newId('l'), name: l.name, x: l.x + dx, y: l.y + dy };
+        s.labels.push(q); ids.push(q.id);
+      }
+    });
+    set({ selection: ids, tool: { kind: 'select' } });
+    if (ids.length) sfxPlace();
+    return skipped;
+  },
+
+  duplicateSelection: () => { if (get().copySelection()) get().paste(); },
 
   updatePart: (id, name, params) => get().commit((s) => {
     const p = s.parts.find((q) => q.id === id);

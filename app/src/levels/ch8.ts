@@ -42,10 +42,9 @@ const levels: LayoutLevel[] = [
       ),
     },
     hints: [
-      L('放四顆 NMOS PCell（W = 2 µm、L = 0.5 µm、nf = 1），排成一列：M1、M2、M2、M1。', 'Place four NMOS PCells (W = 2 µm, L = 0.5 µm, nf = 1) in a row: M1, M2, M2, M1.'),
-      L('每個 finger 左邊接 tail、右邊接各自的汲極。在 diff 裡用不同高度的 met1 橫線分開 tail、da、db。', 'Each finger: source on the left to tail, drain on the right. Inside the diffusion, use met1 lines at different heights for tail, da and db.'),
-      L('外側的兩個閘極（ga）要跨過中間的 gb：用 via 換到 met2 走線。', 'The outer gates (ga) must cross the middle gb: hop to met2 with vias.'),
-      L('檢查後，LDE 分頁會列出每顆電晶體的 ΔVth。', 'After checking, the LDE tab lists the ΔVth of every transistor.'),
+      L('共質心：讓 M1 和 M2 的「平均位置」重疊，梯度的影響就會互相抵消。', 'Common centroid: give M1 and M2 the same average position so the gradient cancels out.'),
+      L('放四顆 NMOS PCell（W = 2 µm、L = 0.5 µm、nf = 1），排成一列：M1、M2、M2、M1。每個 finger 左邊接 tail、右邊接各自的汲極。', 'Place four NMOS PCells (W = 2 µm, L = 0.5 µm, nf = 1) in a row: M1, M2, M2, M1. Each finger: source on the left to tail, drain on the right.'),
+      L('在 diff 裡用不同高度的 met1 橫線分開 tail、da、db；外側兩個閘極（ga）用 via 換到 met2 跨過中間的 gb。檢查後 LDE 分頁會列出每顆的 ΔVth。', 'Inside the diffusion, use met1 lines at different heights for tail, da and db; the outer gates (ga) hop to met2 with vias to cross the middle gb. After checking, the LDE tab lists each ΔVth.'),
     ],
     reference: pairRef, ports: ['da', 'db', 'ga', 'gb', 'tail'], pcells: ['nmos', 'ptap'],
     lde: { gx: 1.0, gy: 0.5 },
@@ -73,6 +72,7 @@ const levels: LayoutLevel[] = [
       ),
     },
     hints: [
+      L('井鄰近效應：電晶體離 N 井邊緣太近，Vth 就會被推高。', 'Well-proximity effect: a transistor too close to the N-well edge gets its Vth pushed up.'),
       L('先完成電流鏡：兩顆 PMOS（W = 2 µm、L = 0.5 µm）閘極相連，源極接 vdd，加一顆 ntap 接 vdd。', 'Build the mirror first: two PMOS (W = 2 µm, L = 0.5 µm) with gates tied and sources on vdd, plus an ntap to vdd.'),
       L('按 1 選 nwell，畫一個大矩形把所有東西包起來，四周至少多出 1.6 µm。', 'Press 1 for nwell and draw one big rectangle around everything, extending at least 1.6 µm on every side.'),
     ],

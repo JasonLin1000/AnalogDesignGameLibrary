@@ -108,10 +108,9 @@ export const ch5: Chapter = {
         ),
       },
       hints: [
-        L('這是單級 OTA，極性和 5-1 相反：vp 接 M1、vn 接 M2（輸出側）。', 'This is a single-stage OTA, so the polarity is the opposite of 5-1: vp to M1, vn to M2 (output side).'),
-        L('下方波形會畫出雜訊頻譜。低頻那段斜線就是 1/f 雜訊。', 'The waveform panel plots the noise spectrum. The sloped low-frequency part is 1/f noise.'),
-        L('把輸入對做大（例如 W = 40 µm、L = 2 µm），負載 L 也拉長（例如 20 µm / 4 µm）。PFET 負載太窄會把輸入對擠進三極區，雜訊反而變大。', 'Make the input pair large (e.g. W = 40 µm, L = 2 µm) and lengthen the load (e.g. 20 µm / 4 µm). A too-narrow PFET load squeezes the input pair into triode and the noise gets worse.'),
-        L('SKY130 每一指的寬度（W/nf）要小於 100 µm。', 'In SKY130 the width per finger (W/nf) must stay below 100 µm.'),
+        L('這是單級 OTA，極性和 5-1 相反：vp 接 M1、vn 接 M2（輸出側）。下方會畫出雜訊頻譜，低頻的斜線是 1/f 雜訊。', 'This is a single-stage OTA, so the polarity is the opposite of 5-1: vp to M1, vn to M2 (output side). The panel below plots the noise spectrum; the sloped low-frequency part is 1/f noise.'),
+        L('1/f 雜訊和電晶體面積（W × L）成反比：把輸入對做大，負載的 L 也拉長。SKY130 每一指寬度（W/nf）要小於 100 µm。', '1/f noise falls with transistor area (W × L): make the input pair bigger and lengthen the load. In SKY130 the width per finger (W/nf) must stay below 100 µm.'),
+        L('例如輸入對 W = 20 µm、L = 1 µm，PFET 負載 W = 10 µm、L = 2 µm。負載太窄會把輸入對擠進三極區，雜訊反而變大。', 'For example, input pair W = 20 µm, L = 1 µm and PFET load W = 10 µm, L = 2 µm. A too-narrow load squeezes the input pair into triode and the noise gets worse.'),
       ],
       palette: [{ kind: 'NFET', max: 4, params: { w: '4u', l: '0.5u' } }, { kind: 'PFET', max: 2, params: { w: '4u', l: '0.5u' } }],
       start: sch(bench('1p'), [], benchLabels()),

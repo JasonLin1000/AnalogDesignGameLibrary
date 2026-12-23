@@ -103,8 +103,8 @@ export const compensationLevel: Level = {
   id: '5-1b', chapter: 5, part: twoStagePart(2),
   title: L('Miller 補償：讓它不振盪', 'Miller compensation: stop the ringing'),
   story: L(
-    '兩級都接好了（第一級 5T OTA、第二級你剛做的共源級），增益很大——但相位掉得太快，一接成回授就會振盪。你的工作只有一件：在 x1 和 out 之間放上補償網路。',
-    'Both stages are wired (a 5T OTA, then the common-source stage you just built) and the gain is huge — but the phase falls too fast and it would oscillate in feedback. Your only job: add the compensation network between x1 and out.',
+    '兩級都接好了（第一級 5T OTA、第二級是和 5-1a 一樣的共源級），增益很大——但相位掉得太快，一接成回授就會振盪。你的工作只有一件：在 x1 和 out 之間放上補償網路。',
+    'Both stages are wired (a 5T OTA, then a common-source stage like your 5-1a) and the gain is huge — but the phase falls too fast and it would oscillate in feedback. Your only job: add the compensation network between x1 and out.',
   ),
   objective: L('在 x1 → Rz → Cc → out 放入補償：A0 ≥ 60 dB、UGB ≥ 5 MHz、相位邊限 ≥ 45°。', 'Add x1 → Rz → Cc → out: A0 ≥ 60 dB, UGB ≥ 5 MHz, phase margin ≥ 45°.'),
   concept: {
@@ -115,8 +115,9 @@ export const compensationLevel: Level = {
     ),
   },
   hints: [
-    L('先只放 Cc = 1 pF（Rz 用很小的值，例如 1），看看相位邊限。', 'Start with Cc = 1 pF alone (Rz tiny, e.g. 1) and read the phase margin.'),
-    L('Rz 大約 1/gm7，從 1 kΩ～3 kΩ 試起。下方 Bode 圖的相位曲線會跟著變。', 'Rz is about 1/gm7: try 1 kΩ to 3 kΩ. Watch the phase curve in the Bode plot.'),
+    L('相位邊限太小，輸出就會一直「晃」。補償的做法是在 x1 和 out 之間跨一顆電容 Cc（米勒電容）。', 'Too little phase margin makes the output ring. The fix is a capacitor Cc (Miller capacitor) bridging x1 and out.'),
+    L('先只放 Cc = 1 pF（Rz 用很小的值，例如 1），看相位邊限。再把 Rz 加到大約 1/gm7，從 1 kΩ～3 kΩ 試起。', 'Start with Cc = 1 pF alone (Rz tiny, e.g. 1) and read the phase margin. Then raise Rz to about 1/gm7: try 1 kΩ to 3 kΩ.'),
+    L('參考值：Rz = 1 kΩ、Cc = 0.8 pF，接法是 x1 → Rz → Cc → out。', 'Reference values: Rz = 1 kΩ, Cc = 0.8 pF, wired x1 → Rz → Cc → out.'),
   ],
   palette: [{ kind: 'R', max: 1, params: { value: '1k' } }, { kind: 'C', max: 1, params: { value: '1p' } }],
   start: compStartSch,

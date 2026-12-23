@@ -5,8 +5,10 @@ import { useProgress } from '../game/progress';
 import { useT } from '../i18n';
 import { CHAPTERS } from '../levels';
 import { maxStars } from '../levels/evaluate';
+import { FORMULAS } from '../levels/formulas';
 import { Stars } from './BriefPanel';
 import { Icon } from './Icon';
+import { SCENES, useOhm } from '../game/ohm';
 
 export function CodexPage({ onPlay }: { onPlay: (id: string) => void }) {
   const { t, L } = useT();
@@ -41,6 +43,14 @@ export function CodexPage({ onPlay }: { onPlay: (id: string) => void }) {
         </div>
         <p className="note">{t('rec.note')}</p>
       </section>
+      <section className="chapter">
+        <header><h2>{t('ohm.title')}</h2></header>
+        <div className="scene-list">
+          {SCENES.map((s, i) => (p.stars[s.level] ?? 0) > 0
+            ? <button key={s.level} onClick={() => useOhm.getState().replay(s)}><b>{i + 1}</b> {L(s.title)}</button>
+            : <span key={s.level} className="muted"><Icon name="lock" size={13} /> {t('ohm.locked', { id: s.level })}</span>)}
+        </div>
+      </section>
       {CHAPTERS.map((c) => (
         <section key={c.id} className="chapter">
           <header><h2>{L(c.title)}</h2></header>
@@ -52,6 +62,7 @@ export function CodexPage({ onPlay }: { onPlay: (id: string) => void }) {
                   <span className="codex-tag">{l.id} · <Stars n={got} max={maxStars(l)} /></span>
                   <h4>{L(l.concept.title)}</h4>
                   <p>{L(l.concept.body)}</p>
+                  {FORMULAS[l.id] && <ul className="codex-formulas">{FORMULAS[l.id].map((f) => <li key={f.f} title={L(f.what)}><code className="formula">{f.f}</code></li>)}</ul>}
                 </article>
               ) : (
                 <button key={l.id} className="codex-card locked" onClick={() => onPlay(l.id)}>

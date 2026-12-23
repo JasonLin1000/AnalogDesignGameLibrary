@@ -1,19 +1,33 @@
-import { useRef, useState } from 'react';
+// Home: the player's chip fills the screen; one panel says what to do next (or shows the selected cell or chapter).
+import { useEffect, useRef, useState } from 'react';
+import { PeekBadge } from './HintLadder';
 import { downloadJson, readJsonFile, useCustom, validateLevel } from '../game/custom';
 import { chapterComplete, chapterUnlocked, levelUnlocked, passed, useProgress } from '../game/progress';
 import { experience, useQuiz } from '../game/xp';
+import { ACHIEVEMENTS, liveStreak, useAchv } from '../game/achievements';
 import { useT } from '../i18n';
-import { CHAPTERS } from '../levels';
+import { CHAPTERS, EVERY_LEVEL, findLevel } from '../levels';
 import { maxStars } from '../levels/evaluate';
-import type { AnyLevel } from '../levels/types';
+import type { AnyLevel, Chapter } from '../levels/types';
+import { prereqs } from '../levels/unlock';
+import { prefersReducedMotion } from '../die/renderer';
 import { Stars } from './BriefPanel';
 import { Icon } from './Icon';
 import { IpStepper } from './IpStepper';
+import { DieMap, type DieMapHandle } from './DieMap';
+import { ChipCard } from './ChipCard';
+import { useReturns } from '../game/returns';
+import { dayOf } from '../game/cases';
+import { ChipPhoto } from './ChipPhoto';
+import { ChipLab } from './ChipLab';
+import { RoleNote } from './MissionCard';
+import { lessonsDone } from './BasicsPage';
+import { LESSONS } from '../levels/basics';
 
 /** The level the player should do next: the first open, unpassed level of the first unfinished chapter. */
 export function currentLevel(stars: Record<string, number>, all: boolean): AnyLevel | null {
   for (const ch of CHAPTERS) {
-    if (!chapterUnlocked(stars, ch.id, all)) break;
+    if (!chapterUnlocked(stars, ch.id, all)) continue; // chapters open out of order on the die
     if (chapterComplete(stars, ch.id)) continue;
     const open = ch.levels.filter((l) => levelUnlocked(stars, l, all) && !passed(stars, l.id));
     return open.find((l) => !l.skipTest) ?? open[0] ?? null;
@@ -21,126 +35,182 @@ export function currentLevel(stars: Record<string, number>, all: boolean): AnyLe
   return CHAPTERS.flatMap((c) => c.levels).find((l) => !passed(stars, l.id)) ?? null;
 }
 
-export function HomeScreen({ onPlay, onSandbox }: { onPlay: (id: string) => void; onSandbox: () => void }) {
-  const { t, L } = useT();
+type View = { kind: 'level'; id: string } | { kind: 'chapter'; id: number } | { kind: 'custom' } | { kind: 'lab' } | null;
+const NARROW = 820;
+
+export function HomeScreen({ onPlay, onSandbox, lab }: { onPlay: (id: string) => void; onSandbox: () => void; lab?: boolean }) {
+  const { t } = useT();
   const p = useProgress();
-  const answers = useQuiz((s) => s.answers);
   const cur = currentLevel(p.stars, p.unlockAll);
-  const curChapter = cur ? cur.chapter : CHAPTERS[CHAPTERS.length - 1].id;
-  const [sel, setSel] = useState(curChapter);
-  const ch = CHAPTERS.find((c) => c.id === sel) ?? CHAPTERS[0];
-  const total = CHAPTERS.flatMap((c) => c.levels).reduce((s, l) => s + maxStars(l), 0);
-  const got = Object.values(p.stars).reduce((s, n) => s + n, 0);
-  const xp = experience(p.stars, answers);
-  const curCh = CHAPTERS.find((c) => c.id === curChapter)!;
-  const test = curCh.levels.find((l) => l.skipTest);
+  const [view, setView] = useState<View>(lab ? { kind: 'lab' } : null);
+  const [photo, setPhoto] = useState(false);
+  const [diving, setDiving] = useState(false);
+  const map = useRef<DieMapHandle>(null);
+  const dailyDone = useReturns((s) => !!s.days[dayOf()]);
+
+  const level = view?.kind === 'level' ? findLevel(view.id) ?? null : cur;
+  const back = () => { if (lab) { location.hash = ''; return; } setView(null); map.current?.overview(); };
+  const showChapter = (id: number) => { setView({ kind: 'chapter', id }); map.current?.toChapter(id); };
+  // fly into the cell, then open the level
+  const play = (id: string) => {
+    if (diving) return;
+    if (prefersReducedMotion()) { onPlay(id); return; }
+    setDiving(true);
+    map.current?.dive(id);
+    setTimeout(() => onPlay(id), 520);
+  };
+  const pick = (id: string) => {
+    const l = findLevel(id)!;
+    if (level?.id === id && view?.kind !== 'chapter' && levelUnlocked(p.stars, l, p.unlockAll)) { play(id); return; }
+    setView({ kind: 'level', id });
+    map.current?.toChapter(l.chapter);
+  };
+  useEffect(() => {
+    if (!view) return;
+    const k = (e: KeyboardEvent) => { if (e.key === 'Escape' && !photo) back(); };
+    window.addEventListener('keydown', k);
+    return () => window.removeEventListener('keydown', k);
+  }, [view, photo]); // eslint-disable-line react-hooks/exhaustive-deps
 
   return (
-    <main className="home">
-      {/* ---------- current mission ---------- */}
-      <section className="mission" aria-labelledby="mission-title">
-        <div className="mission-main">
-          {cur ? (
-            <>
-              <p className="eyebrow">{t('home.mission')} · {L(curCh.title)}</p>
-              <h1 id="mission-title"><span className="mission-id">{cur.id}</span> {L(cur.title)}</h1>
-              {cur.part && <IpStepper levelId={cur.id} part={cur.part} />}
-              <p className="mission-story">{L(cur.story)}</p>
-              <p className="mission-goal"><strong>{t('brief.objective')}</strong>{L(cur.objective)}</p>
-              <div className="mission-actions">
-                <button className="primary big" onClick={() => onPlay(cur.id)}>
-                  {(p.stars[cur.id] ?? 0) > 0 || hasDraft(cur.id) ? t('home.continue') : t('home.start')} <Icon name="arrowRight" size={18} />
-                </button>
-                {test && test.id !== cur.id && !chapterComplete(p.stars, curCh.id) && (
-                  <button className="link" onClick={() => onPlay(test.id)}><Icon name="skip" size={14} /> {t('home.skipTo', { id: test.id })}</button>
-                )}
-              </div>
-            </>
-          ) : (
-            <>
-              <p className="eyebrow">{t('home.mission')}</p>
-              <h1 id="mission-title">{t('home.allDone')}</h1>
-              <p className="mission-story">{t('home.allDoneBody')}</p>
-              <div className="mission-actions"><button className="primary big" onClick={onSandbox}><Icon name="flask" /> {t('home.sandbox')}</button></div>
-            </>
-          )}
-        </div>
-        <aside className="rank" aria-label={t('rank.title')}>
-          <span className="rank-label">{t('rank.title')}</span>
-          <span className="rank-name">{L(xp.rank.title)}</span>
-          <div className="xp-bar" role="progressbar" aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(xp.progress * 100)}>
-            <span style={{ width: `${Math.round(xp.progress * 100)}%` }} />
-          </div>
-          <span className="rank-next">{xp.next ? t('rank.next', { xp: xp.xp, need: xp.next.xp - xp.xp, name: L(xp.next.title) }) : t('rank.max', { xp: xp.xp })}</span>
-          <span className="rank-stars"><span className="stars"><span className="on">★</span></span> {got} / {total}</span>
-        </aside>
+    <main className={`die-home${diving ? ' diving' : ''}`}>
+      <DieMap ref={map} current={cur?.id} selected={view?.kind === 'level' ? view.id : undefined} selectedChapter={view?.kind === 'chapter' ? view.id : undefined} route={view?.kind === 'lab'}
+        insets={(w) => (w > NARROW ? { l: 392, r: 12, t: 12, b: 66 } : { l: 0, r: 0, t: 8, b: 8 })} onLevel={pick} onChapter={showChapter} />
+
+      <section className="die-panel" data-tour="home-mission" aria-live="polite">
+        {view && <button className="link die-back" onClick={back}><Icon name="arrowLeft" size={14} /> {t('home.whole')}</button>}
+        {view?.kind === 'lab' ? <ChipLab onPick={pick} /> : view?.kind === 'custom' ? <CustomSection onEdit={(id) => { location.hash = id ? `editor/${id}` : 'editor'; }} onPlayCustom={(id) => { location.hash = `custom/${id}`; }} />
+          : view?.kind === 'chapter' ? <ChapterView ch={CHAPTERS.find((c) => c.id === view.id)!} current={cur?.id} onPlay={play} />
+          : level ? <LevelView level={level} isCurrent={level.id === cur?.id} onPlay={play} onPick={pick} />
+          : <AllDone onSandbox={onSandbox} />}
       </section>
 
-      {/* ---------- chapter map ---------- */}
-      <nav className="chapter-map" aria-label={t('home.map')}>
-        <ol>
-          {CHAPTERS.map((c) => {
-            const open = chapterUnlocked(p.stars, c.id, p.unlockAll);
-            const done = chapterComplete(p.stars, c.id);
-            const state = done ? 'done' : c.id === curChapter ? 'current' : open ? 'open' : 'locked';
-            return (
-              <li key={c.id} className={`node ${state}${c.id === sel ? ' sel' : ''}`}>
-                <button onClick={() => setSel(c.id)} aria-current={c.id === sel ? 'true' : undefined} title={L(c.title)}>
-                  <span className="node-dot">{done ? <Icon name="check" size={14} /> : !open ? <Icon name="lock" size={12} /> : c.id}</span>
-                  <span className="node-label">{shortTitle(L(c.title))}</span>
-                </button>
-              </li>
-            );
-          })}
-        </ol>
+      <RankCard />
+
+      <nav className="die-dock" data-tour="home-dock" aria-label={t('home.more')}>
+        <button className="lab-btn" onClick={() => { setView({ kind: 'lab' }); map.current?.overview(); }}><Icon name="sound" /> {t('lab.open')}</button>
+        <button className="returns-btn" onClick={() => { location.hash = 'returns'; }}><Icon name="microscope" /> {t('ret.title')}{!dailyDone && <i className="new-dot" title={t('ret.daily')} />}</button>
+        <button onClick={() => { location.hash = 'basics'; }}><Icon name="hint" /> {t('nav.basics')}{lessonsDone() < LESSONS.length && <small>{lessonsDone()}/{LESSONS.length}</small>}</button>
+        <button onClick={onSandbox}><Icon name="flask" /> {t('home.sandbox')}</button>
+        <button onClick={() => setView({ kind: 'custom' })}><Icon name="wrench" /> {t('custom.title')}</button>
+        <button onClick={() => setPhoto(true)}><Icon name="save" /> {t('photo.open')}</button>
       </nav>
-
-      {/* ---------- selected chapter ---------- */}
-      <section className="chapter-detail">
-        <header>
-          <h2>{L(ch.title)}</h2>
-          {chapterComplete(p.stars, ch.id) && <span className="badge"><Icon name="check" size={12} /> {t('home.done')}</span>}
-          {!chapterUnlocked(p.stars, ch.id, p.unlockAll) && <span className="lock"><Icon name="lock" size={14} /> {t('home.locked')}</span>}
-        </header>
-        <p className="intro">{L(ch.intro)}</p>
-        <ol className="level-rows">
-          {ch.levels.map((lv) => {
-            const unlocked = levelUnlocked(p.stars, lv, p.unlockAll);
-            const isCur = cur?.id === lv.id;
-            return (
-              <li key={lv.id}>
-                <button className={`level-row${isCur ? ' current' : ''}${lv.skipTest ? ' test' : ''}`} disabled={!unlocked} onClick={() => onPlay(lv.id)}>
-                  <span className="level-id">{lv.id}</span>
-                  <span className="level-title">{L(lv.title)}</span>
-                  <span className="level-tags">
-                    {lv.guide && <span className="tag soft">{t('home.tagTutorial')}</span>}
-                    {lv.part && <span className="tag soft">{lv.part.step < lv.part.of ? t('home.tagPart', { n: lv.part.step, of: lv.part.of }) : t('home.tagAssemble')}</span>}
-                    {lv.skipTest && <span className="tag gold">{t('home.skipTest')}</span>}
-                  </span>
-                  {unlocked ? <Stars n={p.stars[lv.id] ?? 0} max={maxStars(lv)} /> : <Icon name="lock" size={14} />}
-                </button>
-              </li>
-            );
-          })}
-        </ol>
-      </section>
-
-      {/* ---------- everything else, folded away ---------- */}
-      <details className="more">
-        <summary>{t('home.more')}</summary>
-        <div className="more-links">
-          <button onClick={onSandbox}><Icon name="flask" /> {t('home.sandbox')}</button>
-          <button onClick={() => { location.hash = 'editor'; }}><Icon name="wrench" /> {t('nav.editor')}</button>
-        </div>
-        <CustomSection onEdit={(id) => { location.hash = id ? `editor/${id}` : 'editor'; }} onPlayCustom={(id) => { location.hash = `custom/${id}`; }} />
-      </details>
+      {photo && <ChipPhoto onClose={() => setPhoto(false)} />}
     </main>
   );
 }
 
+function LevelView({ level, isCurrent, onPlay, onPick }: { level: AnyLevel; isCurrent: boolean; onPlay: (id: string) => void; onPick: (id: string) => void }) {
+  const { t, L } = useT();
+  const p = useProgress();
+  const ch = CHAPTERS.find((c) => c.id === level.chapter)!;
+  const open = levelUnlocked(p.stars, level, p.unlockAll);
+  const got = p.stars[level.id] ?? 0;
+  const test = ch.levels.find((l) => l.skipTest);
+  // other paths that are open besides the current mission
+  const others = isCurrent && !p.unlockAll ? EVERY_LEVEL.filter((l) => l.id !== level.id && !l.skipTest && !passed(p.stars, l.id) && levelUnlocked(p.stars, l)).slice(0, 3) : [];
+  const starter = isCurrent && Object.keys(p.stars).length < 3 && lessonsDone() < LESSONS.length;
+  return (
+    <>
+      <p className="die-kicker">{isCurrent ? t('home.mission') : L(ch.title)}</p>
+      <h1><span className="mission-id">{level.id}</span> {L(level.title)}</h1>
+      {got > 0 && <p className="die-got"><Stars n={got} max={maxStars(level)} /><PeekBadge levelId={level.id} /></p>}
+      {level.part && <IpStepper levelId={level.id} part={level.part} />}
+      <RoleNote id={level.id} />
+      <p className="mission-story">{L(level.story)}</p>
+      {open ? (
+        <>
+          <p className="mission-goal"><strong>{t('brief.objective')}</strong>{L(level.objective)}</p>
+          <button className="primary big" onClick={() => onPlay(level.id)} data-tour="home-start">
+            {got > 0 || hasDraft(level.id) ? t('home.continue') : t('home.start')} <Icon name="arrowRight" size={18} />
+          </button>
+        </>
+      ) : (
+        <div className="die-needs"><Icon name="lock" size={14} /> {t('home.needs')}
+          {prereqs(level).filter((q) => !passed(p.stars, q.id)).map((q) => <button key={q.id} className="path-chip" onClick={() => onPick(q.id)}><span className="level-id">{q.id}</span> {L(q.title)}</button>)}
+        </div>
+      )}
+      {isCurrent && test && test.id !== level.id && !p.unlockAll && (
+        <button className="link" onClick={() => onPlay(test.id)}><Icon name="skip" size={14} /> {t('home.skipTo', { id: test.id })}</button>
+      )}
+      {others.length > 0 && (
+        <p className="also-open"><span className="muted">{t('home.alsoOpen')}</span>
+          {others.map((l) => <button key={l.id} className="path-chip" onClick={() => onPick(l.id)}><span className="level-id">{l.id}</span> {L(l.title)}</button>)}
+        </p>
+      )}
+      {starter && <p className="die-starter"><strong>{t('basics.bannerTitle')}</strong> {t('basics.bannerBody', { n: LESSONS.length })} <button className="link" onClick={() => { location.hash = 'basics'; }}>{lessonsDone() ? t('basics.bannerGoOn') : t('basics.bannerGo')} <Icon name="arrowRight" size={13} /></button></p>}
+    </>
+  );
+}
+
+function ChapterView({ ch, current, onPlay }: { ch: Chapter; current?: string; onPlay: (id: string) => void }) {
+  const { t, L } = useT();
+  const p = useProgress();
+  return (
+    <>
+      <h1>{L(ch.title)}</h1>
+      <p className="mission-story">{L(ch.intro)}</p>
+      <ChipCard chapterId={ch.id} />
+      <ol className="level-rows">
+        {ch.levels.map((lv) => {
+          const unlocked = levelUnlocked(p.stars, lv, p.unlockAll);
+          return (
+            <li key={lv.id}>
+              <button className={`level-row${current === lv.id ? ' current' : ''}`} disabled={!unlocked} onClick={() => onPlay(lv.id)}>
+                <span className="level-id">{lv.id}</span>
+                <span className="level-title">{L(lv.title)}
+                  {lv.guide && <span className="tag soft">{t('home.tagTutorial')}</span>}
+                  {lv.part && <span className="tag soft">{lv.part.step < lv.part.of ? t('home.tagPart', { n: lv.part.step, of: lv.part.of }) : t('home.tagAssemble')}</span>}
+                  {lv.skipTest && <span className="tag gold">{t('home.skipTest')}</span>}
+                </span>
+                {unlocked ? <Stars n={p.stars[lv.id] ?? 0} max={maxStars(lv)} /> : <Icon name="lock" size={14} />}
+              </button>
+            </li>
+          );
+        })}
+      </ol>
+    </>
+  );
+}
+
+function AllDone({ onSandbox }: { onSandbox: () => void }) {
+  const { t } = useT();
+  return (
+    <>
+      <p className="die-kicker">{t('home.mission')}</p>
+      <h1>{t('home.allDone')}</h1>
+      <p className="mission-story">{t('home.allDoneBody')}</p>
+      <button className="primary big" onClick={onSandbox} data-tour="home-start"><Icon name="flask" /> {t('home.sandbox')}</button>
+    </>
+  );
+}
+
+function RankCard() {
+  const { t, L } = useT();
+  const stars = useProgress((s) => s.stars);
+  const answers = useQuiz((s) => s.answers);
+  const achv = useAchv();
+  const nAchv = Object.keys(achv.unlocked).length;
+  const xp = experience(stars, answers, nAchv);
+  const streak = liveStreak(achv.stats);
+  const total = EVERY_LEVEL.reduce((s, l) => s + maxStars(l), 0);
+  const got = EVERY_LEVEL.reduce((s, l) => s + (stars[l.id] ?? 0), 0);
+  return (
+    <aside className="die-rank" aria-label={t('rank.title')}>
+      <span className="rank-name">{L(xp.rank.title)}</span>
+      <div className="xp-bar" role="progressbar" aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(xp.progress * 100)} title={xp.next ? t('rank.next', { xp: xp.xp, need: xp.next.xp - xp.xp, name: L(xp.next.title) }) : t('rank.max', { xp: xp.xp })}>
+        <span style={{ width: `${Math.round(xp.progress * 100)}%` }} />
+      </div>
+      <span className="rank-extra">
+        <span><span className="stars"><span className="on">★</span></span> {got}/{total}</span>
+        <button className="link" onClick={() => { location.hash = 'achievements'; }} title={t('nav.achv')}><Icon name="trophy" size={14} /> {nAchv}/{ACHIEVEMENTS.length}</button>
+        <span className={`streak${streak > 0 ? ' lit' : ''}`} title={t('achv.streakHint')}><Icon name="flame" size={14} /> {t('home.streak', { n: streak })}</span>
+      </span>
+    </aside>
+  );
+}
+
 const hasDraft = (id: string) => { try { return !!localStorage.getItem(`adg.draft.${id}`) || !!localStorage.getItem(`adg.layout.${id}`); } catch { return false; } };
-/** "第 4 章：差動電路" → "差動電路"; "Chapter 4: Differential circuits" → "Differential circuits" */
-const shortTitle = (s: string) => s.replace(/^[^：:]*[：:]\s*/, '');
 
 /** Player-made levels: play, edit, export, delete, import. */
 function CustomSection({ onEdit, onPlayCustom }: { onEdit: (id?: string) => void; onPlayCustom: (id: string) => void }) {
@@ -168,7 +238,7 @@ function CustomSection({ onEdit, onPlayCustom }: { onEdit: (id?: string) => void
             <div key={lv.id} className="level-card custom">
               <span className="level-id">{t('custom.tag')}</span>
               <span className="level-title">{L(lv.title)}</span>
-              <Stars n={p.stars[lv.id] ?? 0} max={maxStars(lv)} />
+              <Stars n={p.stars[lv.id] ?? 0} max={maxStars(lv)} /><PeekBadge levelId={lv.id} />
               <div className="card-actions">
                 <button onClick={() => onPlayCustom(lv.id)} aria-label={t('edit.play')}><Icon name="play" size={14} /></button>
                 <button onClick={() => onEdit(lv.id)} aria-label={t('custom.edit')}><Icon name="edit" size={14} /></button>

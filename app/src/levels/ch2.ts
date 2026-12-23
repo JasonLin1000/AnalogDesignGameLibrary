@@ -22,8 +22,9 @@ export const ch2: Chapter = {
         body: L('I = Is·(e^(V/(n·Vt)) − 1)，Vt ≈ 26 mV。電流每增加 10 倍，電壓只多約 60–100 mV，所以二極體壓降可以近似成固定值。', 'I = Is·(e^(V/(n·Vt)) − 1), Vt ≈ 26 mV. Each 10× in current needs only ~60–100 mV more, so the diode drop is roughly constant.'),
       },
       hints: [
-        L('假設二極體壓降約 0.6 V：R ≈ (5 − 0.6) / 1 mA。', 'Assume ~0.6 V across the diode: R ≈ (5 − 0.6) / 1 mA.'),
-        L('先跑一次模擬，看 OP 標註的二極體電壓，再微調電阻。', 'Run once, read the diode voltage from the OP annotation, then fine-tune R.'),
+        L('二極體導通時，兩端的電壓幾乎固定在 0.6–0.7 V，剩下的電壓都落在電阻上。', 'A conducting diode keeps roughly 0.6–0.7 V across itself; the rest of the voltage falls across the resistor.'),
+        L('所以 R ≈ (5 − 0.6) / 1 mA。先跑一次模擬，看 OP 標註的二極體電壓。', 'So R ≈ (5 − 0.6) / 1 mA. Run once and read the diode voltage from the OP annotation.'),
+        L('R = 4.3k 左右就會落在 1 mA 附近，再依模擬結果微調。', 'About R = 4.3k lands near 1 mA; fine-tune from the simulation.'),
       ],
       palette: [{ kind: 'R', max: 1 }],
       start: sch(
@@ -86,8 +87,9 @@ export const ch2: Chapter = {
         body: L('Id = ½·k′·(W/L)·(Vgs − Vth)²·(1 + λVds)。教學模型 k′ = 200 µA/V²、Vth = 0.5 V、λ = 0.1 V⁻¹。電流和 W 成正比，和 L 成反比。', 'Id = ½·k′·(W/L)·(Vgs − Vth)²·(1 + λVds). Teaching model: k′ = 200 µA/V², Vth = 0.5 V, λ = 0.1 V⁻¹. Current is proportional to W and inversely to L.'),
       },
       hints: [
-        L('Vgs − Vth = 0.8 − 0.5 = 0.3 V；(1 + λVds) = 1.18。', 'Vgs − Vth = 0.8 − 0.5 = 0.3 V; (1 + λVds) = 1.18.'),
-        L('Id = 10.6 µA × (W/L)。W ≈ 1.88 µm。', 'Id = 10.6 µA × (W/L), so W ≈ 1.88 µm.'),
+        L('飽和區的電流公式：Id = ½ · k\' · (W/L) · (Vgs − Vth)² · (1 + λVds)。只有 W 可以改。', 'Saturation current: Id = ½ · k\' · (W/L) · (Vgs − Vth)² · (1 + λVds). Only W can change.'),
+        L('Vgs − Vth = 0.8 − 0.5 = 0.3 V；(1 + λVds) = 1.18。代進去，Id = 10.6 µA × (W/L)。', 'Vgs − Vth = 0.8 − 0.5 = 0.3 V; (1 + λVds) = 1.18. Plugging in, Id = 10.6 µA × (W/L).'),
+        L('20 / 10.6 ≈ 1.88，L = 1 µm，所以 W ≈ 1.88 µm。', '20 / 10.6 ≈ 1.88 and L = 1 µm, so W ≈ 1.88 µm.'),
       ],
       palette: [{ kind: 'NMOS', max: 1, params: { l: '1u' }, lockedParams: ['l'] }],
       start: sch(
@@ -117,7 +119,8 @@ export const ch2: Chapter = {
       },
       hints: [
         L('先放 W = 1 µm 跑一次，看電流是多少。電流大致和 W 成正比。', 'Start with W = 1 µm and simulate. Current scales roughly with W.'),
-        L('依比例調整：W_new = W_old × 20 µA / I_old。再跑一次——咦，怎麼不準？窄電晶體有「窄通道效應」，電流不完全和 W 成正比，要再微調一兩次。', 'Scale it: W_new = W_old × 20 µA / I_old, then simulate again — not exact? Narrow transistors show narrow-width effects, so current is not exactly proportional to W. Iterate once or twice.'),
+        L('依比例調整：W_new = W_old × 20 µA / I_old。窄電晶體有「窄通道效應」，不完全成正比，要再微調一兩次。', 'Scale it: W_new = W_old × 20 µA / I_old. Narrow transistors show narrow-width effects, so it is not exactly proportional; iterate once or twice.'),
+        L('答案大約是 W ≈ 3.2 µm。', 'The answer is around W ≈ 3.2 µm.'),
       ],
       palette: [{ kind: 'NFET', max: 1, params: { l: '1u' }, lockedParams: ['l'] }],
       start: sch(

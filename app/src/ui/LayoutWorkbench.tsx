@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { nextLevel, useProgress } from '../game/progress';
+import { touchDay, trackPass, trackRiddleLay, type Achievement } from '../game/achievements';
+import { nextLevel, useProgress, newlyUnlocked } from '../game/progress';
 import { useT, type MessageKey } from '../i18n';
 import { maxStars } from '../levels/evaluate';
 import type { LayoutLevel, LayoutSpec } from '../levels/types';
@@ -12,16 +13,29 @@ import { checkLayout, checkLayoutFull, layoutArea, needsSim, type LayoutCheck, t
 import { simulate } from '../sim/client';
 import { sfx } from '../game/sfx';
 import { LdePane, PostPane, WaferMap } from './LayoutResults';
-import { fmtValue } from './BriefPanel';
+import { BonusTier, fmtValue } from './BriefPanel';
+import { useFit } from './fit';
 import { useLayout } from '../layout/store';
 import { LAYERS, LAYER, type Layout } from '../layout/types';
 import { Stars } from './BriefPanel';
 import { StaticSchematic } from './StaticSchematic';
 import { SuccessModal } from './SuccessModal';
+import { CoachCard } from './FormulaCard';
+import type { AnyLevel } from '../levels/types';
 import { IntroCards, hasIntro, introSeen } from './IntroCards';
+import { forgetLevel } from '../game/backup';
+import { useTour } from '../game/tours';
+import { useOhm } from '../game/ohm';
+import { assisted } from '../levels/demo';
+import { HintLadder, PeekBadge } from './HintLadder';
+import { MissionPin } from './MissionCard';
+import { RiddleChip } from './RiddleChip';
+import { CalcButton, Calculator } from './Calculator';
+import { FormulaDock } from './FormulaDock';
+import { MISSIONS } from '../levels/missions';
 import { NextLevelButton } from './NextLevelButton';
 import { GuidePanel } from './GuidePanel';
-import { Icon, Mentor } from './Icon';
+import { Icon } from './Icon';
 
 const draftKey = (id: string) => `adg.layout.${id}`;
 const loadDraft = (id: string): Layout | null => { try { const s = localStorage.getItem(draftKey(id)); return s ? JSON.parse(s) : null; } catch { return null; } };
@@ -41,6 +55,8 @@ export function LayoutWorkbench({ level, onExit, onGoto }: { level: LayoutLevel;
   const progress = useProgress();
   const [check, setCheck] = useState<{ r: LayoutCheck; version: number } | null>(null);
   const [focus, setFocus] = useState<number | null>(null);
+  const [achv, setAchv] = useState<Achievement[]>([]);
+  const [opened, setOpened] = useState<AnyLevel[]>([]);
   const [tab, setTab] = useState<'ref' | 'drc' | 'lvs' | 'ex' | 'lde' | 'post' | 'yield'>('ref');
   const [running, setRunning] = useState(false);
   const [prog, setProg] = useState({ done: 0, total: 0 });
@@ -49,13 +65,21 @@ export function LayoutWorkbench({ level, onExit, onGoto }: { level: LayoutLevel;
   const hasYield = [...level.specs, ...(level.stars ?? []).flat()].some((s) => s.kind === 'yield');
   const [hl, setHl] = useState<Highlight | null>(null);
   const [success, setSuccess] = useState<number | null>(null);
-  const [hints, setHints] = useState(0);
+  const [overlay, setOverlay] = useState(false);
+  const [redo, setRedo] = useState(0);
+  const runGen = useRef(0);
+  const answerLayout = useMemo(() => [...level.solutions].filter((x) => x.stars >= 1).sort((a, b) => a.stars - b.stars)[0]?.layout ?? null, [level]);
   const [intro, setIntro] = useState(false);
   const fitRef = useRef<() => void>(() => {});
+  // checks this visit (the 10-1 riddle wants a clean first check)
+  const checks = useRef(0);
+  const asideRef = useRef<HTMLElement>(null);
+  useFit(asideRef);
+  useEffect(() => { checks.current = 0; }, [level.id, redo]);
 
   useEffect(() => {
     st.load(loadDraft(level.id) ?? level.start, { pcells: level.pcells });
-    setCheck(null); setFocus(null); setHl(null); setSuccess(null); setHints(0); setTab('ref');
+    setCheck(null); setFocus(null); setHl(null); setSuccess(null); setOverlay(false); setTab('ref'); assisted.delete(level.id);
     setIntro(hasIntro(level.id) && !introSeen(level.id));
   }, [level.id]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => {
@@ -63,7 +87,26 @@ export function LayoutWorkbench({ level, onExit, onGoto }: { level: LayoutLevel;
     return () => clearTimeout(id);
   }, [st.doc, level.id]);
 
+  const task = useTour((s) => s.task), scene = useOhm((s) => s.queue.length > 0);
+  useEffect(() => {
+    if (intro || scene) return;
+    const id = setTimeout(() => useTour.getState().offerCourse('layout'), 900);
+    return () => clearTimeout(id);
+  }, [intro, level.id, scene]);
+  useEffect(() => () => useTour.getState().leave(), [level.id]);
+  useEffect(() => {
+    if (!task) return;
+    const n = (d: typeof st.doc) => d.shapes.length + d.instances.length;
+    useTour.getState().report({ layout1: n(st.doc) > n(level.start), layout2: !!check });
+  }, [task, st.doc, check, level]);
   const stale = check ? check.version !== st.version : false;
+  const run = useMemo(() => {
+    if (!check || running) return null;
+    const r = check.r;
+    runGen.current++;
+    const passing = r.main.filter((x) => x?.pass).length + (r.bonus ?? []).flat().filter((x) => x?.pass).length;
+    return { gen: runGen.current, passing, pass: r.stars > 0 };
+  }, [check, running]);
   const runCheck = async () => {
     if (running) return;
     const version = st.version, doc = st.doc;
@@ -80,7 +123,16 @@ export function LayoutWorkbench({ level, onExit, onGoto }: { level: LayoutLevel;
         if (hasYield && r.post) setTab('yield');
       } finally { setRunning(false); }
     }
-    if (r.stars > 0) { progress.record(level.id, r.stars); setSuccess(r.stars); } else sfx.fail();
+    touchDay();
+    checks.current++;
+    trackRiddleLay(level.id, { doc, r, checks: checks.current });
+    if (r.stars > 0) {
+      const starsBefore = useProgress.getState().stars;
+      const before = starsBefore[level.id] ?? 0;
+      progress.record(level.id, r.stars, !assisted.has(level.id)); setSuccess(r.stars);
+      setOpened(before === 0 ? newlyUnlocked(starsBefore, useProgress.getState().stars) : []);
+      setAchv(trackPass({ levelId: level.id, earned: r.stars, max: maxStars(level), before, stars: useProgress.getState().stars, assisted: assisted.has(level.id) }, true));
+    } else { sfx.fail(); setTimeout(() => useTour.getState().offer('layout3'), 300); }
   };
 
   const ex = useMemo(() => (st.tool.kind === 'net' ? extract(st.doc) : null), [st.doc, st.tool.kind]);
@@ -101,10 +153,11 @@ export function LayoutWorkbench({ level, onExit, onGoto }: { level: LayoutLevel;
   useEffect(() => { if (st.tool.kind !== 'net') setHl(null); }, [st.tool.kind]);
 
   const restart = () => {
-    if (!confirm(t('wb.restartConfirm'))) return;
-    try { localStorage.removeItem(draftKey(level.id)); } catch { /* ignore */ }
+    if (!confirm(t('wb.redoConfirm'))) return;
+    forgetLevel(level.id);
     st.load(level.start, { pcells: level.pcells });
-    setCheck(null);
+    setCheck(null); setFocus(null); setHl(null); setOverlay(false); setRedo((n) => n + 1); assisted.delete(level.id);
+    setIntro(hasIntro(level.id));
   };
 
   const tool = st.tool.kind;
@@ -121,12 +174,12 @@ export function LayoutWorkbench({ level, onExit, onGoto }: { level: LayoutLevel;
     return (
       <li key={s.id} className={`spec ${state}`}>
         <span className="spec-icon" aria-hidden="true">{state === 'pass' ? <Icon name="check" size={14} /> : state === 'fail' ? <Icon name="close" size={14} /> : <span className="dot" />}</span>
-        <span className="spec-label">{L(s.label)}</span><span className="spec-target" />
+        <span className="spec-label" title={L(s.label)}>{L(s.label)}</span><span className="spec-target" />
         {val && <span className="spec-value">{val}</span>}
       </li>
     );
   };
-  const next = nextLevel(level);
+  const next = nextLevel(level, progress.stars, progress.unlockAll);
   const heat: Heat | null = level.lde && showHeat && (level.lde.gx || level.lde.gy || (r && !stale))
     ? { gx: level.lde.gx ?? 0, gy: level.lde.gy ?? 0, tags: r && !stale ? r.ex.devices.map((d) => ({ x: (d.gate.x0 + d.gate.x1) / 2, y: (d.gate.y0 + d.gate.y1) / 2, text: `${((r.shifts[d.id]?.total ?? 0) * 1000).toFixed(2)} mV` })) : [] }
     : null;
@@ -135,7 +188,7 @@ export function LayoutWorkbench({ level, onExit, onGoto }: { level: LayoutLevel;
     <div className="workbench">
       <div className="wb-top">
         <button className="link" onClick={onExit}><Icon name="arrowLeft" size={14} /> {t('wb.back')}</button>
-        <div className="toolbar" role="toolbar">
+        <div className="toolbar" role="toolbar" data-tour="toolbar">
           <Btn icon={<Icon name="select" />} label={t('tool.select')} k="Esc" active={tool === 'select'} onClick={() => st.set({ tool: { kind: 'select' } })} />
           <Btn icon={<Icon name="rect" />} label={t('lay.t.rect')} k="R" active={tool === 'rect'} onClick={() => st.set({ tool: { kind: 'rect' } })} />
           <Btn icon={<Icon name="label" />} label={t('tool.label')} k="L" active={tool === 'label'} onClick={() => st.set({ askLabel: true })} />
@@ -151,30 +204,42 @@ export function LayoutWorkbench({ level, onExit, onGoto }: { level: LayoutLevel;
           <Btn icon={<Icon name="trash" />} label={t('tool.delete')} k="Del" disabled={!st.selection.length} onClick={st.deleteSelection} />
           <Btn icon={<Icon name="undo" />} label={t('tool.undo')} k="U" disabled={!st.past.length} onClick={st.undo} />
           <Btn icon={<Icon name="redo" />} label={t('tool.redo')} k="Shift+U" disabled={!st.future.length} onClick={st.redo} />
+          <span className="tb-sep" />
+          <CalcButton levelId={level.id} calcLevel={!!MISSIONS[level.id]?.calc} />
           <span className="tb-grow" />
-          <button className="run" onClick={runCheck} disabled={running} title="DRC + LVS">{running ? t('post.running', { done: prog.done, total: prog.total }) : <><Icon name="check" /> {t(sim ? 'lay.checkPost' : 'lay.check')}</>}</button>
+          <button className="run" data-tour="run" onClick={runCheck} disabled={running} title="DRC + LVS">{running ? t('post.running', { done: prog.done, total: prog.total }) : <><Icon name="check" /> {t(sim ? 'lay.checkPost' : 'lay.check')}</>}</button>
         </div>
-        <button className="link" onClick={restart}>{t('wb.restart')}</button>
+        <button className="link" data-tour="redo" onClick={restart}>{t('wb.redo')}</button>
       </div>
       <div className="wb-main">
-        <aside className="brief" aria-label={t('brief.title')}>
-          <div className="brief-head"><span className="level-id">{level.id}</span><h2>{L(level.title)}</h2><Stars n={progress.stars[level.id] ?? 0} max={maxStars(level)} /></div>
-          {hasIntro(level.id) && <button className="intro-btn" onClick={() => setIntro(true)}><Icon name="cards" size={15} /> {t('intro.open')}</button>}
-          <div className="mentor"><span className="avatar"><Mentor size={36} /></span><p>{L(level.story)}</p></div>
-          <h3>{t('brief.objective')}</h3>
-          <p className="objective">{L(level.objective)}</p>
+        <aside className="brief" ref={asideRef} aria-label={t('brief.title')}>
+          <div className="brief-head"><span className="level-id">{level.id}</span><h2>{L(level.title)}</h2><Stars n={progress.stars[level.id] ?? 0} max={maxStars(level)} /><PeekBadge levelId={level.id} />
+            <button data-tour="cards" className="intro-chip" onClick={() => setIntro(true)} title={t('intro.open')}><Icon name="cards" size={15} /> {t('intro.short')}</button></div>
+          <CoachCard levelId={level.id} story={<p>{L(level.story)}</p>} />
+          <section className="brief-group brief-task">
+          <MissionPin level={level} />
           {level.guide && <GuidePanel levelId={level.id} steps={level.guide} ctx={{ kind: 'lay', doc: st.doc, layer: st.layer, rulers: st.rulers.length, tool: st.tool.kind, editing: st.editing !== null, passed: (progress.stars[level.id] ?? 0) > 0 }} />}
           <h3>{t('brief.specs')} <span className="muted">★</span></h3>
-          <ul className="specs">{level.specs.map((s, i) => specRow(s, r?.main[i]))}</ul>
+          <ul className="specs" data-tour="specs">{level.specs.map((s, i) => specRow(s, r?.main[i]))}</ul>
           {level.stars?.map((tier, k) => (
-            <div key={k}><h3 className="bonus">{t('brief.bonus')} <span className="muted">{'★'.repeat(k + 2)}</span></h3>
-              <ul className="specs">{tier.map((s, i) => specRow(s, r?.bonus[k]?.[i]))}</ul></div>
+            <BonusTier key={k} k={k} total={tier.length} passed={stale ? 0 : tier.filter((_, i) => r?.bonus[k]?.[i]?.pass).length}>
+              <ul className="specs">{tier.map((s, i) => specRow(s, r?.bonus[k]?.[i]))}</ul>
+            </BonusTier>
           ))}
           <p className="note">{t('lay.areaNow', { a: layoutArea(st.doc).toFixed(2) })}</p>
           {stale && <p className="note">{t('brief.stale')}</p>}
-          <h3>{t('brief.hints')}</h3>
-          <ol className="hints">{level.hints.slice(0, hints).map((h, i) => <li key={i}>{L(h)}</li>)}</ol>
-          {hints < level.hints.length && <button className="hint-btn" onClick={() => setHints(hints + 1)}><Icon name="hint" size={15} /> {t('brief.showHint', { n: hints + 1, total: level.hints.length })}</button>}
+          <RiddleChip levelId={level.id} />
+          </section>
+          <HintLadder levelId={level.id} resetKey={redo} hints={level.hints} version={st.version} run={run} paused={intro || success !== null} solved={(progress.stars[level.id] ?? 0) > 0}
+            answer={answerLayout ? () => (
+              <div className="show-me">
+                <p className="note">{t('lay.answerNote')}</p>
+                <div className="btn-row">
+                  <button className="hint-btn" onClick={() => setOverlay(!overlay)}><Icon name="microscope" size={15} /> {t(overlay ? 'lay.answerHide' : 'lay.answerShow')}</button>
+                  <button className="hint-btn" onClick={() => st.commit((d) => { Object.assign(d, structuredClone(answerLayout)); })}><Icon name="paste" size={15} /> {t('lay.answerLoad')}</button>
+                </div>
+              </div>
+            ) : null} />
           {progress.unlockAll && (
             <details className="teacher"><summary>{t('teacher.title')}</summary>
               {[...level.solutions].sort((a, b) => b.stars - a.stars).map((s, i) => (
@@ -184,8 +249,10 @@ export function LayoutWorkbench({ level, onExit, onGoto }: { level: LayoutLevel;
           )}
         </aside>
         <div className="wb-center">
-          <div className="canvas-wrap lay-wrap">
-            <LayoutCanvas violations={r && !stale ? r.violations : []} focus={focus} highlight={hl} heat={heat} onNetPick={pickNet} onFit={(f) => { fitRef.current = f; }} />
+          <div className="canvas-wrap lay-wrap" data-tour="canvas">
+            <LayoutCanvas violations={r && !stale ? r.violations : []} focus={focus} highlight={hl} heat={heat} onNetPick={pickNet} onFit={(f) => { fitRef.current = f; }} answer={overlay ? answerLayout : null} />
+            <FormulaDock levelId={level.id} />
+            <div id="hint-slot" />
           </div>
           <div className="statusbar">
             <span className="prompt">{prompt}</span>
@@ -193,7 +260,7 @@ export function LayoutWorkbench({ level, onExit, onGoto }: { level: LayoutLevel;
               <span style={{ color: LAYER[st.layer].color }}>■</span> {st.layer} · {st.cursor ? `x ${f3(st.cursor.x)}  y ${f3(st.cursor.y)} µm` : ''} · {Math.round(st.view.zoom)} px/µm
             </span>
           </div>
-          <section className="bottom">
+          <section className="bottom" data-tour="results">
             <div className="tabs" role="tablist">
               {(['ref', 'drc', 'lvs', 'ex', ...(level.lde ? ['lde'] as const : []), ...(sim ? ['post'] as const : []), ...(hasYield ? ['yield'] as const : [])] as const).map((k) => (
                 <button key={k} role="tab" aria-selected={tab === k} className={tab === k ? 'active' : ''} onClick={() => setTab(k)}>
@@ -241,12 +308,13 @@ export function LayoutWorkbench({ level, onExit, onGoto }: { level: LayoutLevel;
         <LayerPanel />
       </div>
       {next && (progress.stars[level.id] ?? 0) > 0 && success === null && <NextLevelButton onClick={() => onGoto(next.id)} />}
-      {intro && <IntroCards levelId={level.id} onClose={() => setIntro(false)} />}
+      <Calculator levelId={level.id} schematic={false} />
+      {intro && <IntroCards level={level} onClose={() => setIntro(false)} />}
       <LayoutProps />
       <LayoutLabelPrompt />
       <PcellPrompt />
       {success !== null && (
-        <SuccessModal level={level} stars={success} hasNext={!!next} onStay={() => setSuccess(null)} onNext={() => { setSuccess(null); if (next) onGoto(next.id); }} />
+        <SuccessModal level={level} stars={success} hasNext={!!next} achv={achv} opened={opened} onStay={() => setSuccess(null)} onNext={() => { setSuccess(null); if (next) onGoto(next.id); }} onGo={(id) => { setSuccess(null); onGoto(id); }} />
       )}
     </div>
   );
