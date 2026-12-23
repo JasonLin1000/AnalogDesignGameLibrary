@@ -9,6 +9,8 @@ import { SchematicCanvas } from '../schematic/SchematicCanvas';
 import { useEditor } from '../schematic/store';
 import type { Schematic } from '../schematic/types';
 import { emptySchematic } from '../schematic/types';
+import { analyze } from '../schematic/connectivity';
+import { useOhm } from '../game/ohm';
 import { BottomPanel } from './BottomPanel';
 import { BriefPanel } from './BriefPanel';
 import { LabelPrompt, PropertyDialog } from './Dialogs';
@@ -71,12 +73,20 @@ export function Workbench({ level, onExit, onGoto }: { level: Level | null; onEx
   }, [docKey]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // first visit to a workbench: the interface tour, once the tutorial cards are closed
-  const offerTour = useTour((s) => s.offer);
+  const offerTour = useTour((s) => s.offer), task = useTour((s) => s.task);
+  const scene = useOhm((s) => s.queue.length > 0);
   useEffect(() => {
-    if (!level || intro) return;
-    const id = setTimeout(() => offerTour('bench'), 900);
+    if (!level || intro || scene) return;
+    const id = setTimeout(() => useTour.getState().offerCourse('bench'), 900);
     return () => clearTimeout(id);
-  }, [level, intro, offerTour]);
+  }, [level, intro, scene]);
+  useEffect(() => () => useTour.getState().leave(), [docKey]);
+  // "your turn" notes: tell the tour what the player has managed so far
+  useEffect(() => {
+    if (!task) return;
+    const placed = ed.sch.parts.some((p) => !p.locked && p.kind !== 'GND');
+    useTour.getState().report({ bench1: placed, bench2: placed && analyze(ed.sch).danglingPins.length === 0, bench3: session.status === 'done' || session.status === 'error' });
+  }, [task, ed.sch, session.status]);
 
   // autosave drafts (per-viewer convenience)
   useEffect(() => {

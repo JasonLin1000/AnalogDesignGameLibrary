@@ -50,7 +50,7 @@ export function OhmScene() {
   if (!scene || !beat) return null;
   const talking = n < full.length;
   return (
-    <div className="ohm-scene on-die" ref={root} tabIndex={-1} role="dialog" aria-modal="true" aria-label={L(scene.title)} onClick={advance}>
+    <div className="ohm-scene" ref={root} tabIndex={-1} role="dialog" aria-modal="true" aria-label={L(scene.title)} onClick={advance}>
       <button className="link boot-skip" onClick={(e) => { e.stopPropagation(); next(); }}>{t('story.skip')}</button>
       <OhmFace talking={talking} mood={line?.mood} hear={scene.hear} />
       {reply && <p className="you-said">{t('ohm.you')} {L(reply.you)}</p>}

@@ -17,7 +17,7 @@ export function GuidePanel({ levelId, steps, ctx }: { levelId: string; steps: Gu
   const [all, setAll] = useState(false);
   // compact: a row of step dots plus the current step; the full list opens on demand
   return (
-    <section className={`guide${all ? ' all' : ''}`} aria-label={t('guide.title')}>
+    <section data-tour="guide" className={`guide${all ? ' all' : ''}`} aria-label={t('guide.title')}>
       <button className="guide-head" onClick={() => setAll(!all)} aria-expanded={all} title={t(all ? 'guide.less' : 'guide.more')}>
         <span className="guide-title">{t('guide.title')}</span>
         <span className="guide-dots" aria-hidden="true">

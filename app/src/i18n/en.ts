@@ -630,4 +630,10 @@ export const en: Record<keyof typeof zhTW, string> = {
   'listen.denied': "No microphone access. Allow the microphone in your browser and try again.",
   'listen.silent': "Nothing was recorded. Move closer to the microphone and try again.",
   'ret.quote': "“{q}”",
+  'theme.pick': "Pick what looks comfortable:",
+  'theme.light': "Light",
+  'theme.dark': "Dark",
+  'theme.toDark': "Switch to dark mode",
+  'theme.toLight': "Switch to light mode",
+  'tour.cheer': "You did it!",
 };

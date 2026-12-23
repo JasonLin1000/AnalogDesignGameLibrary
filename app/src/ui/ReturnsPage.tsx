@@ -38,7 +38,7 @@ export function ReturnsPage() {
   const streak = (() => { let n = 0; const d = new Date(); if (!desk.days[dayOf(d)]?.solved) d.setDate(d.getDate() - 1); while (desk.days[dayOf(d)]?.solved) { n++; d.setDate(d.getDate() - 1); } return n; })();
   const next = CASES.find((c) => !casesFor(desk.solved).includes(c));
   return (
-    <main className="returns on-die lobby">
+    <main className="returns lobby">
       <div className="desk">
         <h1>{t('ret.title')}</h1>
         <p className="lead">{t('ret.lead')}</p>
@@ -118,7 +118,7 @@ function Bench({ file, fault, seed, day, onAgain, onLeave, busy }: Play & { onAg
   };
   const cause = CAUSES[fault.kind];
   return (
-    <main className={`returns on-die bench${end ? ' over' : ''}`}>
+    <main className={`returns bench${end ? ' over' : ''}`}>
       <aside className="ticket">
         <button className="link" onClick={onLeave}><Icon name="arrowLeft" size={14} /> {t('ret.back')}</button>
         <div className="paper">

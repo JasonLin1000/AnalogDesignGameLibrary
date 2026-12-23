@@ -116,6 +116,8 @@ export function ListenBar({ res, node }: { res: SimResult; node?: string }) {
     if (!c || !r) return;
     let raf = 0;
     const g = c.getContext('2d')!;
+    const css = getComputedStyle(c), ink = (v: string) => css.getPropertyValue(v).trim();
+    const wet = ink('--tr1'), dry = ink('--listen-dry'), line = ink('--live');
     const paint = () => {
       const w = c.clientWidth, h = c.clientHeight, dpr = Math.min(2, window.devicePixelRatio || 1);
       if (c.width !== Math.round(w * dpr)) { c.width = Math.round(w * dpr); c.height = Math.round(h * dpr); }
@@ -126,12 +128,12 @@ export function ListenBar({ res, node }: { res: SimResult; node?: string }) {
       if (rigNow) {
         const b = read(rigNow.before), a = read(rigNow.after), bw = w / N;
         for (let i = 0; i < N; i++) {
-          if (!isNoise) { g.fillStyle = 'rgba(150,190,188,.26)'; const y = b(i) * (h - 4); g.fillRect(i * bw + 1, h - y, bw - 2, y); }
-          g.fillStyle = after || isNoise ? '#ffb454' : 'rgba(255,180,84,.3)'; const y = a(i) * (h - 4); g.fillRect(i * bw + 1, h - y, bw - 2, y);
+          if (!isNoise) { g.fillStyle = dry; const y = b(i) * (h - 4); g.fillRect(i * bw + 1, h - y, bw - 2, y); }
+          g.fillStyle = wet; g.globalAlpha = after || isNoise ? 1 : 0.3; const y = a(i) * (h - 4); g.fillRect(i * bw + 1, h - y, bw - 2, y); g.globalAlpha = 1;
         }
       }
       // the circuit's own response, so the ear and the Bode plot can be matched up
-      g.strokeStyle = '#5ee0d0'; g.lineWidth = 2; g.beginPath();
+      g.strokeStyle = line; g.lineWidth = 2; g.beginPath();
       const y0 = h * 0.3;
       for (let i = 0; i <= N; i++) { const db = 20 * Math.log10(Math.max(gainAt(r!, f(i), isNoise ? 1 : shift) / (peak || 1), 1e-4)); const y = y0 - (db / 60) * (h - y0); if (i) g.lineTo((i / N) * w, y); else g.moveTo(0, y); }
       g.stroke();

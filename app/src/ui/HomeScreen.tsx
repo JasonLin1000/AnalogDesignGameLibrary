@@ -73,7 +73,7 @@ export function HomeScreen({ onPlay, onSandbox, lab }: { onPlay: (id: string) =>
   }, [view, photo]); // eslint-disable-line react-hooks/exhaustive-deps
 
   return (
-    <main className={`die-home on-die${diving ? ' diving' : ''}`}>
+    <main className={`die-home${diving ? ' diving' : ''}`}>
       <DieMap ref={map} current={cur?.id} selected={view?.kind === 'level' ? view.id : undefined} selectedChapter={view?.kind === 'chapter' ? view.id : undefined} route={view?.kind === 'lab'}
         insets={(w) => (w > NARROW ? { l: 392, r: 12, t: 12, b: 66 } : { l: 0, r: 0, t: 8, b: 8 })} onLevel={pick} onChapter={showChapter} />
 
@@ -87,7 +87,7 @@ export function HomeScreen({ onPlay, onSandbox, lab }: { onPlay: (id: string) =>
 
       <RankCard />
 
-      <nav className="die-dock" aria-label={t('home.more')}>
+      <nav className="die-dock" data-tour="home-dock" aria-label={t('home.more')}>
         <button className="lab-btn" onClick={() => { setView({ kind: 'lab' }); map.current?.overview(); }}><Icon name="sound" /> {t('lab.open')}</button>
         <button className="returns-btn" onClick={() => { location.hash = 'returns'; }}><Icon name="microscope" /> {t('ret.title')}{!dailyDone && <i className="new-dot" title={t('ret.daily')} />}</button>
         <button onClick={() => { location.hash = 'basics'; }}><Icon name="hint" /> {t('nav.basics')}{lessonsDone() < LESSONS.length && <small>{lessonsDone()}/{LESSONS.length}</small>}</button>

@@ -4,6 +4,7 @@ import { forwardRef, useEffect, useImperativeHandle, useMemo, useRef } from 'rea
 import { BLOCKS, CELLS, SOUND_PATH, blockOf, cellOf } from '../die/floorplan';
 import { DieRenderer, WHOLE, type Insets } from '../die/renderer';
 import { chapterComplete, levelUnlocked, passed, useProgress } from '../game/progress';
+import { dayOfTheme, useTheme } from '../game/theme';
 import { useT } from '../i18n';
 import { CHAPTERS } from '../levels';
 import { maxStars } from '../levels/evaluate';
@@ -31,6 +32,7 @@ export const DieMap = forwardRef<DieMapHandle, {
   const drag = useRef<{ x: number; y: number; moved: boolean } | null>(null);
   const insetsRef = useRef(insets);
   insetsRef.current = insets;
+  const theme = useTheme((s) => s.theme);
   const lit = useMemo(() => new Set(CELLS.filter((c) => passed(stars, c.id)).map((c) => c.id)), [stars]);
 
   useEffect(() => {
@@ -65,6 +67,7 @@ export const DieMap = forwardRef<DieMapHandle, {
     return () => { el.removeEventListener('wheel', wheel); ro.disconnect(); d.dispose(); die.current = null; };
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => { die.current?.setPower(lit); }, [lit]);
+  useEffect(() => { if (die.current) die.current.day = dayOfTheme(theme); }, [theme]);
   useEffect(() => { if (die.current) die.current.route = route ? SOUND_PATH : null; }, [route]);
 
   useImperativeHandle(ref, () => ({

@@ -4,8 +4,10 @@ import { useEffect, useRef, useState } from 'react';
 import { CELLS, cellOf } from '../die/floorplan';
 import { DieRenderer, WHOLE, prefersReducedMotion } from '../die/renderer';
 import { sfx } from '../game/sfx';
+import { dayOfTheme, useTheme, type Theme } from '../game/theme';
 import { useT } from '../i18n';
 import { Icon, Mentor } from './Icon';
+import type { MessageKey } from '../i18n';
 
 export const seenPrologue = () => { try { return localStorage.getItem('adg.prologue') === '1'; } catch { return true; } };
 
@@ -53,7 +55,7 @@ export function Prologue({ onClose }: { onClose: () => void }) {
     const tick = (now: number) => {
       raf = requestAnimationFrame(tick);
       const dt = Math.min(0.05, (now - last) / 1000); last = now;
-      if (stageRef.current === 'lit') { d.dim += (1 - d.dim) * Math.min(1, dt * 2.2); hum?.stop(); hum = null; return; }
+      if (stageRef.current === 'lit') { d.dim += (1 - d.dim) * Math.min(1, dt * 2.2); d.day += (dayOfTheme(useTheme.getState().theme) - d.day) * Math.min(1, dt * 3); hum?.stop(); hum = null; return; }
       v = rcStep(v, dt, hold.current);
       if (hold.current && !hum) hum = sfx.charge();
       if (!hold.current && hum) { hum.stop(); hum = null; }
@@ -83,7 +85,7 @@ export function Prologue({ onClose }: { onClose: () => void }) {
   const press = () => { if (prefersReducedMotion()) start.current(); else hold.current = true; };
 
   return (
-    <div className={`boot on-die ${stage}${leaving ? ' leaving' : ''}`} ref={root} role="dialog" aria-modal="true" aria-label={t('story.title')}>
+    <div className={`boot${stage === 'dark' ? ' force-dark' : ''} ${stage}${leaving ? ' leaving' : ''}`} ref={root} role="dialog" aria-modal="true" aria-label={t('story.title')}>
       <canvas ref={cv} aria-hidden="true" /><canvas ref={sp} aria-hidden="true" />
       <button className="link boot-skip" onClick={close}>{t('story.skip')}</button>
       {stage === 'dark' ? (
@@ -100,9 +102,24 @@ export function Prologue({ onClose }: { onClose: () => void }) {
           <h1>{t('app.name')}</h1>
           <p className="boot-tag">{t('boot.tag', { n: CELLS.length })}</p>
           <div className="boot-ohm"><Mentor size={46} /><p>{t('boot.ohm')}</p></div>
+          <ThemePick />
           <button className="primary big" autoFocus onClick={close}>{t('story.start')} <Icon name="arrowRight" size={18} /></button>
         </div>
       )}
+    </div>
+  );
+}
+
+/** Light or dark, tried on at once: the chip behind changes with it. */
+function ThemePick() {
+  const { t } = useT();
+  const { theme, choose } = useTheme();
+  return (
+    <div className="theme-pick" role="radiogroup" aria-label={t('theme.pick')}>
+      <span>{t('theme.pick')}</span>
+      {(['light', 'dark'] as Theme[]).map((v) => (
+        <button key={v} role="radio" aria-checked={theme === v} className={`${v}${theme === v ? ' on' : ''}`} onClick={() => choose(v)}><Icon name={v === 'light' ? 'sun' : 'moon'} size={16} /> {t(`theme.${v}` as MessageKey)}</button>
+      ))}
     </div>
   );
 }

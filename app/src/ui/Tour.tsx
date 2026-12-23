@@ -1,6 +1,6 @@
 // The spotlight tour: dims the screen except one area, with Ohm's speech bubble next to it.
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
-import { TOURS, useTour, type TourId } from '../game/tours';
+import { TASKS, TOURS, useTour, type Course } from '../game/tours';
 import { useT } from '../i18n';
 import { Icon, Mentor } from './Icon';
 
@@ -33,7 +33,7 @@ export function placeBubble(t: Box | null, bw: number, bh: number, vw: number, v
 
 export function TourOverlay() {
   const { t, L } = useT();
-  const { id, step, go, stop } = useTour();
+  const { id, step, go, finish, skip } = useTour();
   const steps = id ? TOURS[id] : [];
   const [box, setBox] = useState<Box | null>(null);
   const [pos, setPos] = useState({ x: 0, y: 0 });
@@ -44,10 +44,10 @@ export function TourOverlay() {
   useEffect(() => {
     if (!id) return;
     const s = steps[step];
-    if (!s) { stop(); return; }
+    if (!s) { finish(); return; }
     if (s.target && !find(s.target)) {
       const n = step + dir.current;
-      if (n < 0 || n >= steps.length) stop(); else go(n);
+      if (n < 0 || n >= steps.length) finish(); else go(n);
       return;
     }
     find(s.target)?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
@@ -73,13 +73,13 @@ export function TourOverlay() {
     return () => cancelAnimationFrame(raf);
   }, [id, step]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  const next = () => { dir.current = 1; if (step >= steps.length - 1) stop(); else go(step + 1); };
+  const next = () => { dir.current = 1; if (step >= steps.length - 1) finish(); else go(step + 1); };
   const prev = () => { dir.current = -1; if (step > 0) go(step - 1); };
 
   useEffect(() => {
     if (!id) return;
     const k = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') stop();
+      if (e.key === 'Escape') skip();
       else if (e.key === 'ArrowRight' || e.key === 'Enter') next();
       else if (e.key === 'ArrowLeft') prev();
       else return;
@@ -103,7 +103,7 @@ export function TourOverlay() {
         </div>
         <div className="tour-foot">
           <span className="tour-count">{step + 1} / {steps.length}</span>
-          <button className="link" onClick={stop}>{t('tour.skip')}</button>
+          <button className="link" onClick={skip}>{t('tour.skip')}</button>
           <span className="spacer" />
           {step > 0 && <button onClick={prev}><Icon name="arrowLeft" size={14} /></button>}
           <button className="primary" autoFocus onClick={next}>{last ? t('tour.done') : t('tour.next')} {!last && <Icon name="arrowRight" size={14} />}</button>
@@ -113,8 +113,43 @@ export function TourOverlay() {
   );
 }
 
+/** "Your turn": a note that stays out of the way while the player tries what was just shown. */
+export function TourTask() {
+  const { t, L } = useT();
+  const { task, cheer, skip } = useTour();
+  const [box, setBox] = useState<Box | null>(null);
+  const [at, setAt] = useState<{ x: number; y: number } | null>(null);
+  const what = task ? TASKS[task] : undefined;
+  useEffect(() => {
+    if (!what) { setBox(null); return; }
+    let raf = 0;
+    const tick = () => {
+      const r = find(what.target)?.getBoundingClientRect(), c = find('canvas')?.getBoundingClientRect();
+      // keep the ring inside the window when the target touches its edge
+      const x0 = r ? Math.max(5, r.left - PAD) : 0, y0 = r ? Math.max(5, r.top - PAD) : 0;
+      const b = r ? { x: x0, y: y0, w: Math.min(window.innerWidth - 5, r.right + PAD) - x0, h: Math.min(window.innerHeight - 5, r.bottom + PAD) - y0 } : null;
+      setBox((o) => (o && b && o.x === b.x && o.y === b.y && o.w === b.w && o.h === b.h ? o : b));
+      if (c) setAt((o) => { const p = { x: c.left + c.width / 2, y: c.bottom - 16 }; return o && o.x === p.x && o.y === p.y ? o : p; });
+      raf = requestAnimationFrame(tick);
+    };
+    tick();
+    return () => cancelAnimationFrame(raf);
+  }, [what]);
+  if (!what) return null;
+  return (
+    <div className={`tour-task${cheer ? ' cheer' : ''}`}>
+      {box && !cheer && <div className="tour-ring" style={{ left: box.x, top: box.y, width: box.w, height: box.h }} />}
+      <div className="tour-turn" role="status" style={at ? { left: at.x, top: at.y } : undefined}>
+        <Mentor size={36} />
+        <p>{cheer ? t('tour.cheer') : L(what.text)}</p>
+        {!cheer && <button className="link" onClick={skip}>{t('tour.skip')}</button>}
+      </div>
+    </div>
+  );
+}
+
 /** The "?" button that replays a page's tour. */
-export function TourButton({ tour }: { tour: TourId }) {
+export function TourButton({ tour }: { tour: Course }) {
   const { t } = useT();
   const start = useTour((s) => s.start);
   return (

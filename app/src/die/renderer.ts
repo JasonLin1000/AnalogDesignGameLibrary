@@ -10,7 +10,7 @@ precision highp float;
 uniform sampler2D uCol, uDat;
 uniform vec2 uRes, uWorld, uLight, uOrigin;
 uniform vec3 uCam;
-uniform float uTime, uWave, uDim;
+uniform float uTime, uWave, uDim, uDay;
 out vec4 o;
 const float STREET = 46.;
 void main(){
@@ -58,6 +58,20 @@ void main(){
   col = mix(street, col, inside);
   vec2 v = s/uRes-.5; col *= 1.-dot(v,v)*.75;
   col = col*1.28/(1.+col*.5); // soft shoulder: bright metal keeps its colour
+  // daylight: the same chip on a white bench. Bare silicon is pale, unpowered metal is drawn in grey-green,
+  // and power brings the colours in.
+  float hgt = dat.r;
+  vec3 pale = vec3(.925,.952,.944) - hgt*vec3(.36,.29,.29);
+  vec3 vivid = mix(mix(vec3(.80,.925,.90), vec3(.86,.94,.93), a), alb*1.04, smoothstep(.2,.32,hgt));
+  vivid = mix(vivid, vivid*vivid*1.12, .35*smoothstep(.3,.5,hgt));
+  vec3 day = mix(pale, vivid, on);
+  day *= .80 + .27*diff + .05*exp(-d*d/(2.*460.*460.));
+  day += vec3(1.)*spec*.10;
+  day = mix(day, vec3(1.,.62,.24), clamp(front*.85,0.,.9));
+  day = mix(vec3(.835,.88,.87), day, mix(.42,1.,self));
+  day = mix(vec3(.80,.85,.84), day, inside);
+  day *= mix(.25,1.,uDim)*(1.-dot(v,v)*.12);
+  col = mix(col, day, uDay);
   o = vec4(pow(clamp(col,0.,1.), vec3(.94)),1.);
 }`;
 
@@ -72,6 +86,8 @@ export class DieRenderer {
   insets: Insets = { l: 0, r: 0, t: 0, b: 0 };
   onFrame?: (cam: Camera, w: number, h: number) => void;
   dim = 1;
+  /** 0 = under a lamp in the dark, 1 = on a white bench in daylight (the light theme). */
+  day = 0;
   /** A path to show signals running along (the sound path in the chip lab). */
   route: [number, number][] | null = null;
   private gl: WebGL2RenderingContext | null;
@@ -109,7 +125,7 @@ export class DieRenderer {
     gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW);
     const a = gl.getAttribLocation(pr, 'a');
     gl.enableVertexAttribArray(a); gl.vertexAttribPointer(a, 2, gl.FLOAT, false, 0, 0);
-    for (const n of ['uCol', 'uDat', 'uRes', 'uWorld', 'uLight', 'uOrigin', 'uCam', 'uTime', 'uWave', 'uDim']) this.u[n] = gl.getUniformLocation(pr, n);
+    for (const n of ['uCol', 'uDat', 'uRes', 'uWorld', 'uLight', 'uOrigin', 'uCam', 'uTime', 'uWave', 'uDim', 'uDay']) this.u[n] = gl.getUniformLocation(pr, n);
     gl.uniform1i(this.u.uCol, 0); gl.uniform1i(this.u.uDat, 1); gl.uniform2f(this.u.uWorld, WORLD.w, WORLD.h);
     const col = gl.createTexture()!;
     this.upload(0, col, dieArt().color);
@@ -198,7 +214,7 @@ export class DieRenderer {
       gl.uniform3f(this.u.uCam, this.cam.x, this.cam.y, this.cam.z * dpr);
       gl.uniform2f(this.u.uLight, this.light.x, this.light.y);
       gl.uniform2f(this.u.uOrigin, this.wave.x, this.wave.y);
-      gl.uniform1f(this.u.uWave, this.wave.r); gl.uniform1f(this.u.uTime, this.t); gl.uniform1f(this.u.uDim, this.dim);
+      gl.uniform1f(this.u.uWave, this.wave.r); gl.uniform1f(this.u.uTime, this.t); gl.uniform1f(this.u.uDim, this.dim); gl.uniform1f(this.u.uDay, this.day);
       gl.drawArrays(gl.TRIANGLES, 0, 3);
     } else if (this.flat) this.drawFlat(this.flat, dpr);
     if (this.sparks) this.drawSparks(this.sparks, dpr);
@@ -206,7 +222,7 @@ export class DieRenderer {
   }
   private drawFlat(g: CanvasRenderingContext2D, dpr: number) {
     const z = this.cam.z * dpr, { color } = dieArt();
-    g.setTransform(1, 0, 0, 1, 0, 0); g.fillStyle = '#0a1719'; g.fillRect(0, 0, g.canvas.width, g.canvas.height);
+    g.setTransform(1, 0, 0, 1, 0, 0); g.fillStyle = this.day > 0.5 ? '#cbd8d4' : '#0a1719'; g.fillRect(0, 0, g.canvas.width, g.canvas.height);
     g.setTransform(z, 0, 0, z, g.canvas.width / 2 - this.cam.x * z, g.canvas.height / 2 - this.cam.y * z);
     g.globalAlpha = 0.3 * this.dim; g.drawImage(color, 0, 0, WORLD.w, WORLD.h); g.globalAlpha = this.dim;
     for (const q of CELLS) if (this.lit.has(q.id) && (!this.waved.has(q.id) || Math.hypot(q.x - this.wave.x, q.y - this.wave.y) < this.wave.r)) g.drawImage(color, q.x * SCALE, q.y * SCALE, q.w * SCALE, q.h * SCALE, q.x, q.y, q.w, q.h);
@@ -217,7 +233,8 @@ export class DieRenderer {
     g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, cv.width, cv.height);
     if (this.dim < 0.3) return;
     g.setTransform(z, 0, 0, z, cv.width / 2 - this.cam.x * z, cv.height / 2 - this.cam.y * z);
-    g.globalCompositeOperation = 'lighter';
+    const lightUp = this.day > 0.5; // glowing dots vanish on white: draw solid copper ones instead
+    g.globalCompositeOperation = lightUp ? 'source-over' : 'lighter';
     const size = Math.max(2.2, 2.4 / this.cam.z);
     for (const tr of TRACES) {
       if (this.route || !this.lit.has(tr.from)) continue; // one kind of movement at a time
@@ -228,21 +245,21 @@ export class DieRenderer {
         while (i < seg.length - 1 && u > seg[i]) u -= seg[i++];
         const a = tr.pts[i], b = tr.pts[i + 1], f = u / (seg[i] || 1), x = a[0] + (b[0] - a[0]) * f, y = a[1] + (b[1] - a[1]) * f;
         if (this.waved.has(tr.from) && Math.hypot(x - this.wave.x, y - this.wave.y) > this.wave.r) continue;
-        g.fillStyle = 'rgba(255,196,96,.28)'; g.beginPath(); g.arc(x, y, size * 2.4, 0, 7); g.fill();
-        g.fillStyle = '#fff2cf'; g.beginPath(); g.arc(x, y, size * 0.8, 0, 7); g.fill();
+        g.fillStyle = lightUp ? 'rgba(194,87,43,.22)' : 'rgba(255,196,96,.28)'; g.beginPath(); g.arc(x, y, size * 2.4, 0, 7); g.fill();
+        g.fillStyle = lightUp ? '#a83f12' : '#fff2cf'; g.beginPath(); g.arc(x, y, size * 0.8, 0, 7); g.fill();
       }
     }
     if (this.route) {
       const pts = this.route;
       g.lineJoin = 'round';
-      for (const [w, c] of [[16, 'rgba(94,224,208,.14)'], [5, 'rgba(94,224,208,.8)']] as const) { g.lineWidth = w; g.strokeStyle = c; g.beginPath(); pts.forEach(([x, y], i) => (i ? g.lineTo(x, y) : g.moveTo(x, y))); g.stroke(); }
+      for (const [w, c] of (lightUp ? [[16, 'rgba(8,128,116,.16)'], [5, '#0a8a7d']] : [[16, 'rgba(94,224,208,.14)'], [5, 'rgba(94,224,208,.8)']]) as [number, string][]) { g.lineWidth = w; g.strokeStyle = c; g.beginPath(); pts.forEach(([x, y], i) => (i ? g.lineTo(x, y) : g.moveTo(x, y))); g.stroke(); }
       const seg = pts.slice(1).map((b, i) => Math.hypot(b[0] - pts[i][0], b[1] - pts[i][1])), len = seg.reduce((a, b) => a + b, 0);
       for (let s = (this.t * 260) % 120; s < len; s += 120) {
         let i = 0, u = s;
         while (i < seg.length - 1 && u > seg[i]) u -= seg[i++];
         const f = u / (seg[i] || 1), x = pts[i][0] + (pts[i + 1][0] - pts[i][0]) * f, y = pts[i][1] + (pts[i + 1][1] - pts[i][1]) * f;
-        g.fillStyle = 'rgba(150,255,240,.35)'; g.beginPath(); g.arc(x, y, size * 3.4, 0, 7); g.fill();
-        g.fillStyle = '#f2fffd'; g.beginPath(); g.arc(x, y, size * 1.2, 0, 7); g.fill();
+        g.fillStyle = lightUp ? 'rgba(8,128,116,.35)' : 'rgba(150,255,240,.35)'; g.beginPath(); g.arc(x, y, size * 3.4, 0, 7); g.fill();
+        g.fillStyle = lightUp ? '#ffffff' : '#f2fffd'; g.beginPath(); g.arc(x, y, size * 1.2, 0, 7); g.fill();
       }
     }
     g.globalCompositeOperation = 'source-over';

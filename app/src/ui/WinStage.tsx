@@ -3,6 +3,7 @@ import { useEffect, useRef } from 'react';
 import { CELLS, blockOf, cellOf } from '../die/floorplan';
 import { DieRenderer, WHOLE } from '../die/renderer';
 import { passed, useProgress } from '../game/progress';
+import { dayOfTheme, useTheme } from '../game/theme';
 import { useT } from '../i18n';
 import { ROLES } from '../levels/product';
 import { PROJECTS, chipLevels } from '../levels/projects';
@@ -23,6 +24,7 @@ export function WinStage({ level, stars, max, title, first, whole, onClose, chil
     if (!cell) return;
     const d = new DieRenderer(cv.current!, sp.current!);
     d.setPower(new Set(CELLS.filter((c) => c.id === level.id || passed(all, c.id)).map((c) => c.id)), new Set(first ? [level.id] : []));
+    d.day = dayOfTheme(useTheme.getState().theme);
     d.resize();
     const [x, y] = [cell.x + cell.w / 2, cell.y + cell.h / 2];
     const block = blockOf(level.chapter)!;
@@ -45,7 +47,7 @@ export function WinStage({ level, stars, max, title, first, whole, onClose, chil
   const tiles = chipLevels(level.chapter), lit = tiles.filter((l) => l.id === level.id || passed(all, l.id)).length;
   const project = PROJECTS[level.chapter];
   return (
-    <div className={`win on-die${cell ? '' : ' plain'}`} role="dialog" aria-modal="true" aria-label={title}>
+    <div className={`win${cell ? '' : ' plain'}`} role="dialog" aria-modal="true" aria-label={title}>
       {cell && (
         <div className="win-view" ref={view}>
           <canvas ref={cv} aria-hidden="true" /><canvas ref={sp} aria-hidden="true" />

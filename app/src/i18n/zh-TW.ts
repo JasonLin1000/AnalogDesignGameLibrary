@@ -628,4 +628,10 @@ export const zhTW = {
   'listen.denied': "沒有取得麥克風。請在瀏覽器允許使用麥克風後再試。",
   'listen.silent': "沒有錄到聲音。靠近麥克風再試一次。",
   'ret.quote': "「{q}」",
+  'theme.pick': "選一個看起來舒服的：",
+  'theme.light': "淺色",
+  'theme.dark': "深色",
+  'theme.toDark': "切換成深色模式",
+  'theme.toLight': "切換成淺色模式",
+  'tour.cheer': "做到了！",
 };

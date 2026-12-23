@@ -25,6 +25,7 @@ import type { AnyLevel } from '../levels/types';
 import { IntroCards, hasIntro, introSeen } from './IntroCards';
 import { forgetLevel } from '../game/backup';
 import { useTour } from '../game/tours';
+import { useOhm } from '../game/ohm';
 import { assisted } from '../levels/demo';
 import { HintLadder, PeekBadge } from './HintLadder';
 import { MissionPin } from './MissionCard';
@@ -86,12 +87,18 @@ export function LayoutWorkbench({ level, onExit, onGoto }: { level: LayoutLevel;
     return () => clearTimeout(id);
   }, [st.doc, level.id]);
 
-  const offerTour = useTour((s) => s.offer);
+  const task = useTour((s) => s.task), scene = useOhm((s) => s.queue.length > 0);
   useEffect(() => {
-    if (intro) return;
-    const id = setTimeout(() => offerTour('layout'), 900);
+    if (intro || scene) return;
+    const id = setTimeout(() => useTour.getState().offerCourse('layout'), 900);
     return () => clearTimeout(id);
-  }, [intro, level.id, offerTour]);
+  }, [intro, level.id, scene]);
+  useEffect(() => () => useTour.getState().leave(), [level.id]);
+  useEffect(() => {
+    if (!task) return;
+    const n = (d: typeof st.doc) => d.shapes.length + d.instances.length;
+    useTour.getState().report({ layout1: n(st.doc) > n(level.start), layout2: !!check });
+  }, [task, st.doc, check, level]);
   const stale = check ? check.version !== st.version : false;
   const run = useMemo(() => {
     if (!check || running) return null;
@@ -125,7 +132,7 @@ export function LayoutWorkbench({ level, onExit, onGoto }: { level: LayoutLevel;
       progress.record(level.id, r.stars, !assisted.has(level.id)); setSuccess(r.stars);
       setOpened(before === 0 ? newlyUnlocked(starsBefore, useProgress.getState().stars) : []);
       setAchv(trackPass({ levelId: level.id, earned: r.stars, max: maxStars(level), before, stars: useProgress.getState().stars, assisted: assisted.has(level.id) }, true));
-    } else sfx.fail();
+    } else { sfx.fail(); setTimeout(() => useTour.getState().offer('layout3'), 300); }
   };
 
   const ex = useMemo(() => (st.tool.kind === 'net' ? extract(st.doc) : null), [st.doc, st.tool.kind]);
