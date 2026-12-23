@@ -5,10 +5,13 @@ import { audioContext, useSound } from '../game/sfx';
 import { useT } from '../i18n';
 import { plotFor, type SimResult } from '../sim/measure';
 import { gainAt, impulse, noiseResponse, peakGain, responseOf, tooHighToHear, tune, type Response } from '../sim/listen';
+import { SECONDS, recordVoice } from '../game/record';
 import { Icon } from './Icon';
 
-interface Rig { stop: () => void; setAfter: (b: boolean) => void; load: (r: Response, shift: number, noise: boolean) => void; before: AnalyserNode; after: AnalyserNode }
+interface Rig { stop: () => void; setAfter: (b: boolean) => void; load: (r: Response, shift: number, source: Source) => void; before: AnalyserNode; after: AnalyserNode }
+type Source = 'tune' | 'noise' | 'voice';
 let tuneBuf: AudioBuffer | null = null;
+let voiceBuf: AudioBuffer | null = null; // the player's last recording, for every listening bar until the page closes
 const FLOOR = 40, CEIL = 16000;
 
 /** Input level: loud enough to hear, low enough that the output stays under full scale. */
@@ -21,17 +24,18 @@ function rig(after: boolean): Rig | null {
   const input = a.createGain(), dry = a.createGain(), wet = a.createGain(), out = a.createGain();
   const mk = () => { const n = a.createAnalyser(); n.fftSize = 4096; n.smoothingTimeConstant = 0.72; n.minDecibels = -100; n.maxDecibels = -20; return n; };
   const before = mk(), aft = mk();
-  let conv: ConvolverNode | null = null, src: AudioBufferSourceNode | null = null, wasNoise: boolean | null = null;
-  const play = (noise: boolean) => {
-    if (wasNoise === noise) return;
-    wasNoise = noise;
+  let conv: ConvolverNode | null = null, src: AudioBufferSourceNode | null = null, was: AudioBuffer | Source | null = null;
+  const play = (source: Source) => {
+    const now = source === 'voice' ? voiceBuf : source;
+    if (was === now) return;
+    was = now;
     src?.stop(); src?.disconnect();
     src = a.createBufferSource(); src.loop = true;
-    if (noise) {
+    if (source === 'noise') {
       const b = a.createBuffer(1, a.sampleRate * 3, a.sampleRate), d = b.getChannelData(0);
       for (let i = 0; i < d.length; i++) d[i] = (Math.random() * 2 - 1) * 0.6;
       src.buffer = b;
-    } else src.buffer = tuneBuf;
+    } else src.buffer = source === 'voice' ? voiceBuf : tuneBuf;
     src.connect(input); src.start();
   };
   input.connect(before); input.connect(dry).connect(out);
@@ -45,12 +49,12 @@ function rig(after: boolean): Rig | null {
   setAfter(after);
   return {
     before, after: aft, setAfter,
-    load(r, shift, noise) {
-      play(noise);
+    load(r, shift, source) {
+      play(source);
       const h = impulse(r, a.sampleRate, 8192, shift), buf = a.createBuffer(1, h.length, a.sampleRate);
       buf.copyToChannel(h, 0);
       const next = a.createConvolver(); next.normalize = false; next.buffer = buf; // our gains are real: no auto-levelling
-      input.gain.setTargetAtTime(noise ? 0.3 : inputLevel(peakGain(r, shift)), a.currentTime, 0.02);
+      input.gain.setTargetAtTime(source === 'noise' ? 0.3 : inputLevel(peakGain(r, shift)), a.currentTime, 0.02);
       input.connect(next); next.connect(wet);
       const old = conv; conv = next;
       if (old) { input.disconnect(old); old.disconnect(); }
@@ -63,7 +67,9 @@ export function ListenBar({ res, node }: { res: SimResult; node?: string }) {
   const { t } = useT();
   const muted = useSound((s) => s.muted);
   const ac = plotFor(res, 'ac'), noise = plotFor(res, 'noise');
-  const [mode, setMode] = useState<'tune' | 'noise'>('tune');
+  const [mode, setMode] = useState<Source>('tune');
+  const [rec, setRec] = useState<'idle' | 'on' | 'denied' | 'silent'>('idle');
+  const [take, setTake] = useState(0);
   const [on, setOn] = useState(false);
   const [after, setAfter] = useState(true);
   const [pick, setPick] = useState<number | null>(null); // null = decide from the response
@@ -78,10 +84,25 @@ export function ListenBar({ res, node }: { res: SimResult; node?: string }) {
   const cut = 20 * Math.log10(1 / inputLevel(peak));
 
   // a new simulation while playing: the sound changes under the player's hands
-  useEffect(() => { if (on && r) live.current?.load(r, isNoise ? 1 : shift, isNoise); }, [res, node, shift, isNoise, on]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { if (on && r) live.current?.load(r, isNoise ? 1 : shift, isNoise ? 'noise' : mode === 'voice' && voiceBuf ? 'voice' : 'tune'); }, [res, node, shift, isNoise, mode, take, on]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => { live.current?.setAfter(after || isNoise); }, [after, isNoise]);
   useEffect(() => () => { live.current?.stop(); live.current = null; }, []);
   useEffect(() => { if (muted && on) toggle(); }, [muted]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  const record = async () => {
+    if (on) toggle();
+    if (muted) useSound.getState().toggle();
+    const a = audioContext();
+    if (!a) return;
+    setRec('on');
+    try {
+      const b = await recordVoice(a);
+      if (!b) { setRec('silent'); return; }
+      voiceBuf = b; setTake((n) => n + 1); setMode('voice'); setRec('idle');
+      live.current?.stop(); live.current = rig(true); setAfter(true);
+      if (live.current) setOn(true);
+    } catch { setRec('denied'); }
+  };
 
   const toggle = () => {
     if (on) { live.current?.stop(); live.current = null; setOn(false); return; }
@@ -126,15 +147,21 @@ export function ListenBar({ res, node }: { res: SimResult; node?: string }) {
       <button className="listen-play" onClick={toggle} aria-pressed={on}><Icon name={on ? 'close' : 'sound'} size={18} /> {t(on ? 'listen.stop' : 'listen.play')}</button>
       <canvas ref={cv} aria-hidden="true" />
       <div className="listen-opts">
-        {noise && ac && node && (
-          <span className="seg" role="group"><button className={mode === 'tune' ? 'on' : ''} aria-pressed={mode === 'tune'} onClick={() => setMode('tune')}>{t('listen.tune')}</button><button className={isNoise ? 'on' : ''} aria-pressed={isNoise} onClick={() => setMode('noise')}>{t('listen.noise')}</button></span>
+        {((noise && ac && node) || voiceBuf) && (
+          <span className="seg" role="group">
+            {ac && node && <button className={mode === 'tune' ? 'on' : ''} aria-pressed={mode === 'tune'} onClick={() => setMode('tune')}>{t('listen.tune')}</button>}
+            {voiceBuf && ac && node && <button className={mode === 'voice' ? 'on' : ''} aria-pressed={mode === 'voice'} onClick={() => setMode('voice')}>{t('listen.voice')}</button>}
+            {noise && <button className={isNoise ? 'on' : ''} aria-pressed={isNoise} onClick={() => setMode('noise')}>{t('listen.noise')}</button>}
+          </span>
         )}
+        {ac && node && !!navigator.mediaDevices?.getUserMedia && <button className={`rec${rec === 'on' ? ' live' : ''}`} disabled={rec === 'on'} onClick={() => void record()}><i aria-hidden="true" /> {t(rec === 'on' ? 'listen.recording' : voiceBuf ? 'listen.recAgain' : 'listen.rec', { s: SECONDS })}</button>}
         {!isNoise && (
           <>
             <span className="seg" role="group"><button className={after ? '' : 'on'} aria-pressed={!after} onClick={() => setAfter(false)}>{t('listen.before')}</button><button className={after ? 'on' : ''} aria-pressed={after} onClick={() => setAfter(true)}>{t('listen.after')}</button></span>
             <label className="check small" title={t('listen.shiftHint')}><input type="checkbox" checked={shift === 10} onChange={(e) => setPick(e.target.checked ? 10 : 1)} /> {t('listen.shift')}</label>
           </>
         )}
+        {(rec === 'denied' || rec === 'silent') && <span className="listen-note" role="alert">{t(rec === 'denied' ? 'listen.denied' : 'listen.silent')}</span>}
         <span className="listen-note">{isNoise ? t('listen.noiseNote') : peak > 1.6 ? t('listen.level', { db: Math.round(cut) }) : shift > 1 ? t('listen.shifted') : t('listen.real')}</span>
       </div>
     </div>

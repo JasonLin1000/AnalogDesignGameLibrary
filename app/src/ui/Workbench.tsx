@@ -24,6 +24,8 @@ import { useTour } from '../game/tours';
 import { Calculator } from './Calculator';
 import { FormulaDock } from './FormulaDock';
 import { MISSIONS } from '../levels/missions';
+import { fxFor } from '../game/labfx';
+import { Blackout, DARK_LEVELS, LabFxLayer, playFx } from './LabFx';
 import { StatusBar, Toolbar } from './Toolbar';
 import { Icon } from './Icon';
 import { trackPass, trackRiddleSim, trackSim, type Achievement } from '../game/achievements';
@@ -82,6 +84,9 @@ export function Workbench({ level, onExit, onGoto }: { level: Level | null; onEx
     return () => clearTimeout(id);
   }, [ed.sch, docKey]);
 
+  const here = useRef(docKey);
+  here.current = docKey;
+  const fxOn = useView((v) => v.fx);
   const run = async () => {
     if (session.status === 'running') return;
     const analyses = level ? level.analyses : setupToAnalyses(setup);
@@ -96,6 +101,9 @@ export function Workbench({ level, onExit, onGoto }: { level: Level | null; onEx
       trackSim({ sandbox: !level, saturated });
       if (level) trackRiddleSim(level.id, { res, heat: circuitHeat(res), score: s.score });
     }
+    // the lab acts out the result; a pass waits for it before the win stage
+    const fx = level && s.status === 'done' && s.result && fxOn && !useView.getState().live ? fxFor(level.id, s.result) : null;
+    if (fx && !(s.score && s.score.stars > 0)) void playFx(fx);
     if (level && s.status === 'done' && s.score && s.score.stars === 0) visit.current.fails++;
     // first run that did not pass (a pass opens the success window instead): explain the results
     if (level && (s.status === 'done' || s.status === 'error') && !(s.score && s.score.stars > 0)) setTimeout(() => offerTour('results'), 300);
@@ -123,7 +131,8 @@ export function Workbench({ level, onExit, onGoto }: { level: Level | null; onEx
         swept: level.specs.some((sp) => sp.over === 'pvt' || sp.over === 'mc'), parts: rec.parts, par, improved: improved.length > 0,
       }, show);
       setDesign({ rec, prev, improved, par, achv, opened });
-      if (show) setSuccess(s.score.stars);
+      if (show && fx) await playFx(fx);
+      if (show && here.current === level.id) setSuccess(s.score.stars);
     }
   };
 
@@ -159,7 +168,7 @@ export function Workbench({ level, onExit, onGoto }: { level: Level | null; onEx
       <div className="wb-main">
         {level ? <BriefPanel key={`${level.id}-${redo}`} level={level} best={progress.stars[level.id] ?? 0} onIntro={hasIntro(level.id) ? () => setIntro(true) : undefined} paused={intro || success !== null} /> : <SandboxPanel setup={setup} onChange={setSetup} />}
         <div className="wb-center">
-          <div className="canvas-wrap" data-tour="canvas"><SchematicCanvas onRun={run} /><SelectionHint /><FormulaDock levelId={level?.id} /><div id="hint-slot" /></div>
+          <div className="canvas-wrap" data-tour="canvas"><SchematicCanvas onRun={run} /><SelectionHint /><FormulaDock levelId={level?.id} /><div id="hint-slot" />{level && fxOn && DARK_LEVELS.includes(level.id) && <Blackout levelId={level.id} />}</div>
           <StatusBar />
           <BottomPanel />
         </div>
@@ -167,6 +176,7 @@ export function Workbench({ level, onExit, onGoto }: { level: Level | null; onEx
       </div>
       {level && next && (progress.stars[level.id] ?? 0) > 0 && success === null && <NextLevelButton onClick={() => onGoto(next.id)} />}
       {level && intro && <IntroCards level={level} onClose={() => setIntro(false)} />}
+      <LabFxLayer />
       <Calculator levelId={level?.id} schematic />
       <PropertyDialog />
       <LabelPrompt />

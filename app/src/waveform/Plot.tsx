@@ -40,7 +40,7 @@ export function Plot({ x, logX, logY, series: rawSeries, xUnit, yUnit, height = 
     if (!sweep || window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) return;
     const t0 = performance.now();
     let raf = 0;
-    const tick = (now: number) => { const k = Math.min(1, (now - t0) / 650); setShown(1 - (1 - k) ** 2); if (k < 1) raf = requestAnimationFrame(tick); };
+    const tick = (now: number) => { const k = Math.min(1, Math.max(0, now - t0) / 650); setShown(1 - (1 - k) ** 2); if (k < 1) raf = requestAnimationFrame(tick); };
     setShown(0);
     raf = requestAnimationFrame(tick);
     return () => { cancelAnimationFrame(raf); setShown(1); };

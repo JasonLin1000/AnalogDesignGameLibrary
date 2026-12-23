@@ -43,6 +43,9 @@ export const ACHIEVEMENTS: Achievement[] = [
   { id: 'smoke', icon: 'smoke', secret: true, title: L('神奇的煙', 'Magic smoke'), desc: L('讓元件超過額定功率冒煙。電路靠的就是裡面的煙！', 'Push a part past its power rating. Circuits run on the smoke inside!') },
   { id: 'pyro', icon: 'smoke', secret: true, title: L('縱火犯', 'Arsonist'), desc: L('累計燒掉 10 個元件。', 'Burn out 10 parts in total.') },
   { id: 'night', icon: 'moon', secret: true, title: L('夜貓子', 'Night owl'), desc: L('在凌晨 0–5 點跑模擬。', 'Simulate between midnight and 5 a.m.') },
+  { id: 'case1', icon: 'microscope', title: L('第一次破案', 'Case closed'), desc: L('在退貨檯找出第一個壞掉的零件。', 'Find your first broken part at the returns desk.') },
+  { id: 'case10', icon: 'microscope', title: L('維修部之光', 'Pride of the repair desk'), desc: L('在退貨檯破 10 個案子。', 'Solve 10 cases at the returns desk.') },
+  { id: 'sherlock', icon: 'microscope', secret: true, title: L('一眼看穿', 'One look'), desc: L('只看客訴單就指認兇手，一次都沒量，而且猜對了。', 'Name the culprit from the complaint alone, with no measurements, and be right.') },
   // one riddle per level (game/riddles.ts)
   ...RIDDLES.map((r): Achievement => ({ id: riddleId(r.level), icon: r.icon, title: r.title, desc: r.desc, secret: true, level: r.level, riddle: r.riddle })),
 ];
@@ -172,4 +175,12 @@ export function trackRiddleSim(levelId: string, c: SimCtx) {
 export function trackRiddleLay(levelId: string, c: LayCtx) {
   const r = riddleOf(levelId);
   try { if (r?.lay?.(c)) unlock(riddleId(levelId)); } catch { /* ignore */ }
+}
+
+/** After a case at the returns desk is solved. */
+export function trackCase(solved: number, probes: number) {
+  touchDay();
+  unlock('case1');
+  if (solved >= 10) unlock('case10');
+  if (probes === 0) unlock('sherlock');
 }

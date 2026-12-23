@@ -10,6 +10,7 @@ import { Confetti } from './Confetti';
 import { WinStage } from './WinStage';
 import { Icon, Mentor } from './Icon';
 import { chipLevels } from '../levels/projects';
+import { useOhm } from '../game/ohm';
 import { ROLES, usedIn } from '../levels/product';
 import { CHAIN } from '../sim/chip';
 import { mentorLine, passMood } from '../game/mentor';
@@ -21,10 +22,13 @@ import type { MessageKey } from '../i18n';
 
 export const FINAL_LEVEL = '10-1';
 
-export function SuccessModal({ level, stars, onNext, onStay, hasNext, design, achv, opened, onGo }: {
+export function SuccessModal({ level, stars, onNext: next, onStay: stay, hasNext, design, achv, opened, onGo: go }: {
   level: AnyLevel; stars: number; onNext: () => void; onStay: () => void; hasNext: boolean; design?: DesignReport; achv?: Achievement[];
   opened?: AnyLevel[]; onGo?: (id: string) => void;
 }) {
+  const scene = () => useOhm.getState().offer(level.id);
+  const onNext = () => { next(); scene(); }, onStay = () => { stay(); scene(); };
+  const onGo = go && ((id: string) => { go(id); scene(); });
   const open = opened ?? design?.opened ?? [];
   const got = achv ?? design?.achv ?? [];
   const { t, L } = useT();
@@ -90,7 +94,7 @@ export function SuccessModal({ level, stars, onNext, onStay, hasNext, design, ac
               <h4>{L(ROLES[level.id].part)}</h4>
               <p>{L(ROLES[level.id].job)}</p>
               {design && usedIn(level.id).length > 0 && <p className="kept">{t('reuse.kept', { ids: usedIn(level.id).join('、') })}</p>}
-              {design && (CHAIN as readonly string[]).includes(level.id) && <button className="link" onClick={() => { location.hash = 'chip'; }}><Icon name="sound" size={14} /> {t('lab.open')}</button>}
+              {design && (CHAIN as readonly string[]).includes(level.id) && <button className="link" onClick={() => { location.hash = 'chip'; scene(); }}><Icon name="sound" size={14} /> {t('lab.open')}</button>}
             </div>
           )}
           <div className="codex-card">

@@ -82,6 +82,7 @@ export function SettingsPage({ onStory }: { onStory: () => void }) {
   const theme = useTheme();
   const sound = useSound();
   const p = useProgress();
+  const fx = useView((v) => v.fx), setFx = useView((v) => v.setFx);
   const nudge = useView((v) => v.nudge), setNudge = useView((v) => v.setNudge);
   const file = useRef<HTMLInputElement>(null);
   const [msg, setMsg] = useState('');
@@ -119,6 +120,9 @@ export function SettingsPage({ onStory }: { onStory: () => void }) {
         <h2>{t('set.learning')}</h2>
         <Row title={t('home.unlockAll')} help={t('set.unlockHelp')}>
           <label className="switch"><input type="checkbox" checked={p.unlockAll} onChange={(e) => p.setUnlockAll(e.target.checked)} /><span /></label>
+        </Row>
+        <Row title={t('set.fx')} help={t('set.fxHelp')}>
+          <label className="switch"><input type="checkbox" checked={fx} onChange={(e) => setFx(e.target.checked)} /><span /></label>
         </Row>
         <Row title={t('set.nudge')} help={t('set.nudgeHelp')}>
           <label className="switch"><input type="checkbox" checked={nudge} onChange={(e) => setNudge(e.target.checked)} /><span /></label>

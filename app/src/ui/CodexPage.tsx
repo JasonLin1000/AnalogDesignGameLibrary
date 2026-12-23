@@ -8,6 +8,7 @@ import { maxStars } from '../levels/evaluate';
 import { FORMULAS } from '../levels/formulas';
 import { Stars } from './BriefPanel';
 import { Icon } from './Icon';
+import { SCENES, useOhm } from '../game/ohm';
 
 export function CodexPage({ onPlay }: { onPlay: (id: string) => void }) {
   const { t, L } = useT();
@@ -41,6 +42,14 @@ export function CodexPage({ onPlay }: { onPlay: (id: string) => void }) {
           {msg && <span className="err">{msg}</span>}
         </div>
         <p className="note">{t('rec.note')}</p>
+      </section>
+      <section className="chapter">
+        <header><h2>{t('ohm.title')}</h2></header>
+        <div className="scene-list">
+          {SCENES.map((s, i) => (p.stars[s.level] ?? 0) > 0
+            ? <button key={s.level} onClick={() => useOhm.getState().replay(s)}><b>{i + 1}</b> {L(s.title)}</button>
+            : <span key={s.level} className="muted"><Icon name="lock" size={13} /> {t('ohm.locked', { id: s.level })}</span>)}
+        </div>
       </section>
       {CHAPTERS.map((c) => (
         <section key={c.id} className="chapter">

@@ -17,18 +17,21 @@ import { Prologue, seenPrologue } from './ui/Prologue';
 import { Workbench } from './ui/Workbench';
 import { Toasts } from './ui/Toasts';
 import { AchievementsPage } from './ui/AchievementsPage';
+import { OhmScene } from './ui/OhmScene';
+import { ReturnsPage } from './ui/ReturnsPage';
 import { BasicsPage } from './ui/BasicsPage';
 import { GlossaryTip } from './ui/Glossary';
 
 type Route =
   | { page: 'home'; lab?: boolean } | { page: 'level'; id: string } | { page: 'sandbox' } | { page: 'codex' }
-  | { page: 'editor'; id?: string } | { page: 'custom'; id: string } | { page: 'settings' } | { page: 'achv' } | { page: 'basics'; lesson?: string };
+  | { page: 'editor'; id?: string } | { page: 'custom'; id: string } | { page: 'settings' } | { page: 'achv' } | { page: 'returns' } | { page: 'basics'; lesson?: string };
 
 function parseHash(): Route {
   const h = location.hash.replace(/^#\/?/, '');
   if (h === 'chip') return { page: 'home', lab: true };
   if (h === 'sandbox') return { page: 'sandbox' };
   if (h === 'codex') return { page: 'codex' };
+  if (h === 'returns') return { page: 'returns' };
   if (h === 'settings') return { page: 'settings' };
   if (h === 'achievements') return { page: 'achv' };
   const b = h.match(/^basics(?:\/(.+))?$/);
@@ -92,12 +95,14 @@ export function App() {
         ? <Workbench level={customLevel} onExit={() => go('')} onGoto={() => go('')} />
         : <main className="home"><p className="empty">{t('custom.missing')}</p></main>)}
       {route.page === 'settings' && <SettingsPage onStory={() => setStory(true)} />}
+      {route.page === 'returns' && <ReturnsPage />}
       {route.page === 'achv' && <AchievementsPage />}
       {route.page === 'basics' && <BasicsPage key={route.lesson ?? ''} open={route.lesson} />}
       <Toasts />
       <GlossaryTip />
       {story && <Prologue onClose={() => setStory(false)} />}
       <TourOverlay />
+      <OhmScene />
     </div>
   );
 }

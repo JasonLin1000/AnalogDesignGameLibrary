@@ -16,6 +16,8 @@ import { Icon } from './Icon';
 import { IpStepper } from './IpStepper';
 import { DieMap, type DieMapHandle } from './DieMap';
 import { ChipCard } from './ChipCard';
+import { useReturns } from '../game/returns';
+import { dayOf } from '../game/cases';
 import { ChipPhoto } from './ChipPhoto';
 import { ChipLab } from './ChipLab';
 import { RoleNote } from './MissionCard';
@@ -44,6 +46,7 @@ export function HomeScreen({ onPlay, onSandbox, lab }: { onPlay: (id: string) =>
   const [photo, setPhoto] = useState(false);
   const [diving, setDiving] = useState(false);
   const map = useRef<DieMapHandle>(null);
+  const dailyDone = useReturns((s) => !!s.days[dayOf()]);
 
   const level = view?.kind === 'level' ? findLevel(view.id) ?? null : cur;
   const back = () => { if (lab) { location.hash = ''; return; } setView(null); map.current?.overview(); };
@@ -86,10 +89,11 @@ export function HomeScreen({ onPlay, onSandbox, lab }: { onPlay: (id: string) =>
 
       <nav className="die-dock" aria-label={t('home.more')}>
         <button className="lab-btn" onClick={() => { setView({ kind: 'lab' }); map.current?.overview(); }}><Icon name="sound" /> {t('lab.open')}</button>
+        <button className="returns-btn" onClick={() => { location.hash = 'returns'; }}><Icon name="microscope" /> {t('ret.title')}{!dailyDone && <i className="new-dot" title={t('ret.daily')} />}</button>
         <button onClick={() => { location.hash = 'basics'; }}><Icon name="hint" /> {t('nav.basics')}{lessonsDone() < LESSONS.length && <small>{lessonsDone()}/{LESSONS.length}</small>}</button>
         <button onClick={onSandbox}><Icon name="flask" /> {t('home.sandbox')}</button>
         <button onClick={() => setView({ kind: 'custom' })}><Icon name="wrench" /> {t('custom.title')}</button>
-        <button onClick={() => setPhoto(true)}><Icon name="microscope" /> {t('photo.open')}</button>
+        <button onClick={() => setPhoto(true)}><Icon name="save" /> {t('photo.open')}</button>
       </nav>
       {photo && <ChipPhoto onClose={() => setPhoto(false)} />}
     </main>

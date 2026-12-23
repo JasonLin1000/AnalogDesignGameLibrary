@@ -8,6 +8,8 @@ An open-source learning game for analog IC design — from "what is electricity"
 - **整個遊戲在做同一顆晶片 / The whole game builds one chip**：37 關是一顆助聽器晶片的 37 個零件，做好一個就通電一塊。37 levels, 37 parts of one hearing-aid chip.
 - **你的設計會一直用下去 / Your designs carry on**：過關的電路會存進零件庫，後面的關卡可以直接拿來組裝。Circuits you pass go into a library that later levels can build with.
 - **聽見你的晶片 / Hear your chip**：把你做的五級電路接起來一起模擬，用算出來的頻率響應播放音樂。Your five signal circuits are simulated together and music is played through the result.
+- **退貨檯 / Returns desk**：壞掉的晶片寄回來了，用最少次量測找出兇手。每天一題。Find the broken part in as few measurements as you can, with a new case every day.
+- **實驗室會感受到你的電路 / The lab feels your circuit**：放大器不穩，整個畫面跟著晃。An unstable amplifier shakes the whole screen.
 - **真的模擬、真的製程 / Real simulation, real process**：ngspice（WebAssembly）+ SKY130，從歐姆定律一路做到 layout 與良率。From Ohm's law to layout and yield.
 
 | 過關，零件通電 / Pass a level, power its part | 聽整顆晶片 / Hear the whole chip |
