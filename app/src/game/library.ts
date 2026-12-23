@@ -3,14 +3,19 @@
 import { create } from 'zustand';
 import { ALL_LEVELS } from '../levels';
 import { scoreLevel, type LevelScore } from '../levels/evaluate';
+import { FORKS } from '../levels/forks';
 import type { Level } from '../levels/types';
 import { toCircuit } from '../schematic/connectivity';
-import type { LogicalPart, Schematic } from '../schematic/types';
+import type { Circuit, LogicalPart, Schematic } from '../schematic/types';
 import { simulate } from '../sim/client';
 import { passed, useProgress } from './progress';
 import { executeRuns, planRuns, toRunSet, type Simulator } from './runs';
 
-export interface Block { parts: LogicalPart[]; stars: number; values: Record<string, number> }
+export interface Block {
+  parts: LogicalPart[]; stars: number; values: Record<string, number>;
+  /** The whole circuit with its test bench, kept for levels that become a fork (levels/forks.ts). */
+  circuit?: Circuit;
+}
 
 const KEY = 'adg.blocks.v1';
 const load = (): Record<string, Block> => { try { return JSON.parse(localStorage.getItem(KEY) ?? '{}') ?? {}; } catch { return {}; } };
@@ -34,7 +39,7 @@ export const useLibrary = create<{ blocks: Record<string, Block>; put: (id: stri
 }));
 
 export function keepDesign(level: Level, sch: Schematic, score: LevelScore) {
-  if (score.stars > 0) useLibrary.getState().put(level.id, { parts: playerParts(sch), stars: score.stars, values: valuesOf(score) });
+  if (score.stars > 0) useLibrary.getState().put(level.id, { parts: playerParts(sch), stars: score.stars, values: valuesOf(score), ...(FORKS[level.id] ? { circuit: toCircuit(sch).circuit } : {}) });
 }
 
 /** Simulate a schematic at nominal conditions and return it as a block if it passes the level. */
@@ -45,13 +50,13 @@ export async function verify(level: Level, sch: Schematic, sim: Simulator): Prom
   const set = toRunSet(await executeRuns(circuit, level.analyses, planRuns(undefined, level.corner), parts.map((p) => p.name), sim));
   if (!set) return null;
   const score = scoreLevel(level, set);
-  return score.stars > 0 ? { parts, stars: score.stars, values: valuesOf(score) } : null;
+  return score.stars > 0 ? { parts, stars: score.stars, values: valuesOf(score), ...(FORKS[level.id] ? { circuit } : {}) } : null;
 }
 
 /** Players from before the library existed: re-check the drafts of levels they have passed and keep the good ones. */
 export async function backfill(ids?: string[]) {
   const stars = useProgress.getState().stars;
-  await Promise.all(ALL_LEVELS.filter((l) => (!ids || ids.includes(l.id)) && passed(stars, l.id) && !useLibrary.getState().blocks[l.id]).map(async (l) => {
+  await Promise.all(ALL_LEVELS.filter((l) => (!ids || ids.includes(l.id)) && passed(stars, l.id) && (!useLibrary.getState().blocks[l.id] || (!!FORKS[l.id] && !useLibrary.getState().blocks[l.id].circuit))).map(async (l) => {
     try {
       const raw = localStorage.getItem(`adg.draft.${l.id}`);
       const b = raw ? await verify(l, JSON.parse(raw), simulate) : null;

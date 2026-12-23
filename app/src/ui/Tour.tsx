@@ -1,5 +1,6 @@
 // The spotlight tour: dims the screen except one area, with Ohm's speech bubble next to it.
-import { useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
+import { useCoach } from '../game/coach';
 import { TASKS, TOURS, useTour, type Course } from '../game/tours';
 import { useT } from '../i18n';
 import { Icon, Mentor } from './Icon';
@@ -113,46 +114,49 @@ export function TourOverlay() {
   );
 }
 
-/** "Your turn": a note that stays out of the way while the player tries what was just shown. */
-export function TourTask() {
-  const { t, L } = useT();
-  const { task, cheer, skip } = useTour();
+/** A ring around `target` and a note at the foot of the canvas. Nothing is blocked: the player does the thing for real. */
+export function TaskNote({ target, cheer, count, skipLabel, onSkip, below, children }: { target: string; cheer: boolean; /** Under the canvas, so it never covers what has to be clicked. */ below?: boolean; count?: string; skipLabel: string; onSkip: () => void; children: ReactNode }) {
   const [box, setBox] = useState<Box | null>(null);
   const [at, setAt] = useState<{ x: number; y: number } | null>(null);
-  const what = task ? TASKS[task] : undefined;
   useEffect(() => {
-    if (!what) { setBox(null); return; }
     let raf = 0;
     const tick = () => {
-      const r = find(what.target)?.getBoundingClientRect(), c = find('canvas')?.getBoundingClientRect();
+      const r = find(target)?.getBoundingClientRect(), c = find('canvas')?.getBoundingClientRect();
       // keep the ring inside the window when the target touches its edge
       const x0 = r ? Math.max(5, r.left - PAD) : 0, y0 = r ? Math.max(5, r.top - PAD) : 0;
       const b = r ? { x: x0, y: y0, w: Math.min(window.innerWidth - 5, r.right + PAD) - x0, h: Math.min(window.innerHeight - 5, r.bottom + PAD) - y0 } : null;
       setBox((o) => (o && b && o.x === b.x && o.y === b.y && o.w === b.w && o.h === b.h ? o : b));
-      if (c) setAt((o) => { const p = { x: c.left + c.width / 2, y: c.bottom - 16 }; return o && o.x === p.x && o.y === p.y ? o : p; });
+      if (c) setAt((o) => { const p = { x: c.left + c.width / 2, y: below ? Math.min(window.innerHeight - 12, c.bottom + 112) : c.bottom - 16 }; return o && o.x === p.x && o.y === p.y ? o : p; });
       raf = requestAnimationFrame(tick);
     };
     tick();
     return () => cancelAnimationFrame(raf);
-  }, [what]);
-  if (!what) return null;
+  }, [target, below]);
   return (
     <div className={`tour-task${cheer ? ' cheer' : ''}`}>
       {box && !cheer && <div className="tour-ring" style={{ left: box.x, top: box.y, width: box.w, height: box.h }} />}
       <div className="tour-turn" role="status" style={at ? { left: at.x, top: at.y } : undefined}>
         <Mentor size={36} />
-        <p>{cheer ? t('tour.cheer') : L(what.text)}</p>
-        {!cheer && <button className="link" onClick={skip}>{t('tour.skip')}</button>}
+        <p>{count && <small>{count}</small>}{children}</p>
+        {!cheer && <button className="link" onClick={onSkip}>{skipLabel}</button>}
       </div>
     </div>
   );
 }
 
+/** "Your turn": what to try after a tour bite. */
+export function TourTask() {
+  const { t, L } = useT();
+  const { task, cheer, skip } = useTour();
+  const what = task ? TASKS[task] : undefined;
+  return what ? <TaskNote target={what.target} cheer={cheer} skipLabel={t('tour.skip')} onSkip={skip}>{cheer ? t('tour.cheer') : L(what.text)}</TaskNote> : null;
+}
+
 /** The "?" button that replays a page's tour. */
-export function TourButton({ tour }: { tour: Course }) {
+export function TourButton({ tour, coach }: { tour: Course; coach?: boolean }) {
   const { t } = useT();
   const start = useTour((s) => s.start);
   return (
-    <button className="tour-btn" onClick={() => start(tour)} title={t('tour.replay')} aria-label={t('tour.replay')}>?</button>
+    <button className="tour-btn" onClick={() => (coach ? useCoach.getState().restart() : start(tour))} title={t('tour.replay')} aria-label={t('tour.replay')}>?</button>
   );
 }

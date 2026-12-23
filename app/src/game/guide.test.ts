@@ -23,7 +23,7 @@ describe('tool-tutorial checklists', () => {
     const s: Schematic = structuredClone(lv.start);
     s.parts.push({ id: 'r', kind: 'R', name: 'R1', x: 20, y: 0, rot: 0, params: { value: '100' } });
     done = advanceGuide(keys, ctx(s), done);
-    expect([...done]).toEqual(['placeR']);
+    expect([...done]).toEqual(['pickR', 'placeR']);
     // rotate, then rotate back: the step stays ticked
     s.parts[s.parts.length - 1].rot = 1;
     done = advanceGuide(keys, ctx(s), done);
@@ -35,6 +35,6 @@ describe('tool-tutorial checklists', () => {
     done = advanceGuide(keys, ctx(s), done);
     expect(done.has('rotate') && done.has('value') && done.has('wire') && done.has('ground')).toBe(true);
     done = advanceGuide(keys, ctx(s, { simulated: true, passed: true }), done);
-    expect(done.size).toBe(keys.length);
+    expect(keys.filter((k) => !done.has(k))).toEqual(['pan', 'zoom']); // gestures leave no trace in the drawing (coach.test.ts)
   });
 });

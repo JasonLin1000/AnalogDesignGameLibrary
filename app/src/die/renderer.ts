@@ -96,6 +96,7 @@ export class DieRenderer {
   private dat: WebGLTexture | null = null;
   private lit: ReadonlySet<string> = new Set();
   private waved: ReadonlySet<string> = new Set();
+  private off: ReadonlySet<string> = new Set();
   private light = { x: 500, y: 300 };
   private pointer: { x: number; y: number } | null = null;
   private wave = { r: FULL, x: 60, y: 200, speed: 0 };
@@ -142,10 +143,11 @@ export class DieRenderer {
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
   }
 
-  /** Which levels are powered. Those in `wave` (default: all) wait for the wave of power; the rest are simply on. */
-  setPower(lit: ReadonlySet<string>, wave: ReadonlySet<string> = lit) {
-    this.lit = lit; this.waved = wave;
-    if (this.gl && this.dat) this.upload(1, this.dat, powerMap(lit, wave));
+  /** Which levels are powered. Those in `wave` (default: all) wait for the wave of power; the rest are simply on.
+   *  `off` lists traces ("from>to") a fork keeps dark. */
+  setPower(lit: ReadonlySet<string>, wave: ReadonlySet<string> = lit, off: ReadonlySet<string> = new Set()) {
+    this.lit = lit; this.waved = wave; this.off = off;
+    if (this.gl && this.dat) this.upload(1, this.dat, powerMap(lit, wave, off));
   }
   /** Let power spread from a point; without this everything lit is simply on. */
   pulse(x: number, y: number, speed = 900, from = 1) {
@@ -237,7 +239,7 @@ export class DieRenderer {
     g.globalCompositeOperation = lightUp ? 'source-over' : 'lighter';
     const size = Math.max(2.2, 2.4 / this.cam.z);
     for (const tr of TRACES) {
-      if (this.route || !this.lit.has(tr.from)) continue; // one kind of movement at a time
+      if (this.route || !this.lit.has(tr.from) || this.off.has(`${tr.from}>${tr.to}`)) continue; // one kind of movement at a time
       const seg = tr.pts.slice(1).map((b, i) => Math.hypot(b[0] - tr.pts[i][0], b[1] - tr.pts[i][1]));
       const len = seg.reduce((s, v) => s + v, 0);
       for (let s = (this.t * 70) % 58; s < len; s += 58) {

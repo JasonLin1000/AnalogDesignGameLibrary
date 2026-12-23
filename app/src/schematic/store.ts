@@ -3,6 +3,7 @@ import { create } from 'zustand';
 import { sfx } from '../game/sfx';
 const sfxPlace = () => sfx.place();
 import type { PaletteItem } from '../levels/types';
+import { onSegment } from './connectivity';
 import { PARTS, defaultParams, nextRot, pinPositions } from './parts';
 import type { Label, Part, PartKind, Pt, Rot, Schematic, Wire } from './types';
 import { emptySchematic } from './types';
@@ -72,13 +73,28 @@ export function nextName(sch: Schematic, kind: PartKind): string {
   for (let i = 1; ; i++) if (!used.has(`${prefix}${i}`.toUpperCase())) return `${prefix}${i}`;
 }
 
-/** Manhattan L-route: horizontal first. */
-export function lRoute(a: Pt, b: Pt): [Pt, Pt][] {
-  const mid = { x: b.x, y: a.y };
-  const segs: [Pt, Pt][] = [];
-  if (a.x !== mid.x) segs.push([a, mid]);
-  if (mid.y !== b.y) segs.push([mid, b]);
-  return segs;
+/** Manhattan route with as few bends as it can, horizontal first. A plain L is kept unless it would run over other pins
+ *  or wires, which would connect them: then the other L, or a short way round, so a wire never shorts something out
+ *  just because of where it turned. */
+export function lRoute(sch: Pick<Schematic, 'parts' | 'wires'>, a: Pt, b: Pt): [Pt, Pt][] {
+  const same = (p: Pt, q: Pt) => p.x === q.x && p.y === q.y;
+  const others = [...sch.parts.flatMap((p) => pinPositions(p).map((x) => x.pt)), ...sch.wires.flatMap((x) => [x.a, x.b])].filter((p) => !same(p, a) && !same(p, b));
+  const way = (...mids: Pt[]) => {
+    const pts = [a, ...mids, b].filter((p, i, l) => !i || !same(p, l[i - 1]));
+    const segs = pts.slice(1).map((p, i): [Pt, Pt] => [pts[i], p]);
+    const corners = pts.slice(1, -1).filter((c) => sch.wires.some((x) => onSegment(c, x.a, x.b))).length;
+    const len = segs.reduce((s, [p, q]) => s + Math.abs(p.x - q.x) + Math.abs(p.y - q.y), 0);
+    return { segs, hits: corners + others.filter((p) => segs.some(([u, v]) => onSegment(p, u, v))).length, len };
+  };
+  let best = way({ x: b.x, y: a.y });
+  if (!best.hits) return best.segs;
+  const round = [-2, 2, -4, 4];
+  for (const c of [
+    way({ x: a.x, y: b.y }),
+    ...[a.x, b.x].flatMap((x) => round.map((d) => way({ x: x + d, y: a.y }, { x: x + d, y: b.y }))),
+    ...[a.y, b.y].flatMap((y) => round.map((d) => way({ x: a.x, y: y + d }, { x: b.x, y: y + d }))),
+  ]) if (c.hits < best.hits || (c.hits === best.hits && (c.segs.length < best.segs.length || (c.segs.length === best.segs.length && c.len < best.len)))) best = c;
+  return best.segs;
 }
 
 export const useEditor = create<EditorState>((set, get) => ({
@@ -146,7 +162,7 @@ export const useEditor = create<EditorState>((set, get) => ({
   },
 
   addWirePath: (a, b) => {
-    const segs = lRoute(a, b);
+    const segs = lRoute(get().sch, a, b);
     if (!segs.length) return;
     get().commit((s) => { for (const [p, q] of segs) s.wires.push({ id: newId('w'), a: p, b: q }); });
   },

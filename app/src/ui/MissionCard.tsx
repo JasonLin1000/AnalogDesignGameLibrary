@@ -1,9 +1,8 @@
-// The mission card: a level's task in plain words. Last page of the tutorial cards; when the cards close it
-// shrinks into the pinned card at the top of the brief, which reopens it.
+// The job ticket: a level's task in one line. It opens the level, then shrinks into the pinned card at the top of
+// the brief, which reopens it.
 import { useState } from 'react';
 import { specNote } from '../game/specText';
 import { useT } from '../i18n';
-import { maxStars } from '../levels/evaluate';
 import { MISSIONS, type Mission } from '../levels/missions';
 import { ROLES } from '../levels/product';
 import { isLayoutLevel, type AnyLevel } from '../levels/types';
@@ -19,51 +18,39 @@ const target = (s: { min?: number; max?: number; unit?: string }) => fmtTarget({
 
 /** Which part of the hearing-aid chip a level makes. */
 export function RoleNote({ id }: { id: string }) {
-  const { t, L } = useT();
+  const { L } = useT();
   const role = ROLES[id];
   if (!role) return null; // custom levels
-  return <p className="role-note"><Icon name="chip" size={15} /><span><b>{t('role.is', { part: L(role.part) })}</b> {L(role.job)}</span></p>;
+  return <p className="role-note"><Icon name="chip" size={15} /><b>{L(role.part)}</b></p>;
 }
 
+/** The job ticket: what to make, the numbers to hit, and the engineer's wording for those who want it. */
 export function MissionView({ level }: { level: AnyLevel }) {
   const { t, L } = useT();
   const m = missionOf(level);
-  const layout = isLayoutLevel(level);
-  const extra = maxStars(level) - 1;
+  const limited = isLayoutLevel(level) ? [] : level.palette.filter((p) => p.max !== undefined);
   return (
     <div className="mission-view">
-      <section>
-        <h5><Icon name="flask" size={15} /> {t('mission.goal')}</h5>
-        <p className="mission-goal-text"><Glossed text={L(m.goal)} /></p>
-        {m.why && <p className="mission-why">{L(m.why)}</p>}
-      </section>
       <RoleNote id={level.id} />
-      {!layout && level.palette.length > 0 && (
-        <section>
-          <h5><Icon name="wrench" size={15} /> {t('mission.given')}</h5>
-          <ul className="mission-parts">
-            {level.palette.map((p, i) => <li key={i}>{L(PARTS[p.kind].title)}{p.max !== undefined ? ` × ${p.max}` : ''}</li>)}
-          </ul>
-        </section>
-      )}
-      <section>
-        <h5><Icon name="check" size={15} /> {t('mission.done')}</h5>
-        <ul className="mission-specs">
-          {level.specs.map((s) => {
-            const note = specNote(s, fmtValue);
-            const tgt = s.min !== undefined || s.max !== undefined ? target(s) : '';
-            return (
-              <li key={s.id}>
-                <span>{L(s.label)}{tgt && <b> {tgt}</b>}</span>
-                {note && <span className="mission-note">{L(note)}</span>}
-              </li>
-            );
-          })}
-        </ul>
-        {extra > 0 && <p className="mission-why">{t('mission.more', { n: extra })}</p>}
-      </section>
+      <p className="mission-goal-text"><Glossed text={L(m.goal)} /></p>
+      <ul className="mission-specs" aria-label={t('mission.done')}>
+        {level.specs.map((s) => {
+          // unit words help at the start; after that only decibels still need a translation
+          const note = level.chapter < 2 || (s.unit ?? '') === 'dB' || (s.min === undefined && s.max === undefined) ? specNote(s, fmtValue) : null;
+          return (
+            <li key={s.id}>
+              <span>{L(s.label)}</span>
+              {(s.min !== undefined || s.max !== undefined) && <b>{target(s)}</b>}
+              {note && <small>{L(note)}</small>}
+            </li>
+          );
+        })}
+      </ul>
       {m.calc && <p className="mission-calc"><Icon name="calc" size={15} /> {t('mission.calc')}</p>}
-      <details className="mission-exact"><summary>{t('mission.exact')}</summary><p>{L(level.objective)}</p></details>
+      <details className="mission-exact"><summary>{t('mission.exact')}</summary>
+        <p>{L(level.objective)}</p>
+        {limited.length > 0 && <p>{t('mission.given')} {limited.map((p) => `${L(PARTS[p.kind].title)} × ${p.max}`).join(t('list.sep'))}</p>}
+      </details>
     </div>
   );
 }

@@ -62,27 +62,18 @@ const ldo = (a0: string, gbw = '10meg', w = '200u', nf = '4'): LogicalPart[] => 
 export const ch6: Chapter = {
   id: 6,
   title: L('第 6 章：類比 IP', 'Chapter 6: Analog IP'),
-  intro: L(
-    '每顆晶片都需要穩定的參考電壓和乾淨的電源。這章你要設計兩個真正的產品級 IP：不怕溫度變化的能隙參考電壓（Bandgap），以及負載突然變化也撐得住的低壓差穩壓器（LDO）。',
-    'Every chip needs a stable reference voltage and a clean supply. In this chapter you design two real product-grade IPs: a bandgap reference that shrugs off temperature, and a low-dropout regulator (LDO) that survives sudden load changes.',
-  ),
+  intro: L('夏天、冬天、突然很忙的時候，電壓都不准動。', 'Summer, winter, or suddenly very busy: the voltage must not move.'),
   levels: [
     ctatLevel,
     ptatLevel,
     {
       id: '6-1', chapter: 6, part: bandgapPart(3),
       title: L('能隙參考電壓', 'Bandgap reference'),
-      story: L(
-        '二極體電壓隨溫度下降（CTAT），兩顆不同大小二極體的電壓差隨溫度上升（PTAT）。把兩者用對的比例加起來，就得到一個從 −40 °C 到 125 °C 幾乎不變的電壓。電路已經幫你搭好了，只差兩顆電阻。',
-        'A diode voltage falls with temperature (CTAT); the voltage difference between two differently-sized diodes rises with it (PTAT). Add them in the right ratio and you get a voltage that barely moves from −40 °C to 125 °C. The circuit is built — it only needs two resistors.',
-      ),
+      story: L('一個越熱越低，一個越熱越高。加在一起，溫度就沒戲唱了。', 'One falls with heat, one rises. Add them up and temperature is out of a job.'),
       objective: L('放入 R1（b → c2）與 R2（vref → d3）：Vref 在 1.10–1.25 V，溫度係數 ≤ 100 ppm/°C（−40～125 °C）。', 'Add R1 (b → c2) and R2 (vref → d3): Vref within 1.10–1.25 V and a temperature coefficient ≤ 100 ppm/°C from −40 to 125 °C.'),
       concept: {
         title: L('PTAT + CTAT = 零溫度係數', 'PTAT + CTAT = zero tempco'),
-        body: L(
-          '運放讓 a、b 兩點等電位，所以 R1 上的電壓是 ΔVEB = VT·ln(8)，電流 I = VT·ln8 / R1 和絕對溫度成正比。Vref = VEB3 + (R2/R1)·VT·ln8：VEB 每度掉約 1.6 mV，PTAT 項每度升 (R2/R1)·0.18 mV，比例約 6～9 時剛好抵消，剩下的「碗形」曲率來自 VEB 的非線性。',
-          'The op-amp forces nodes a and b equal, so R1 carries ΔVEB = VT·ln(8) and I = VT·ln8 / R1 is proportional to absolute temperature. Vref = VEB3 + (R2/R1)·VT·ln8: VEB falls ~1.6 mV/°C while the PTAT term rises (R2/R1)·0.18 mV/°C, so a ratio of about 6–9 cancels it; the remaining bowl-shaped curvature comes from VEB\'s nonlinearity.',
-        ),
+        body: L('R2 ÷ R1 決定往上那一份加多少。加對了，線就平了。', 'R2 ÷ R1 sets how much of the rising part you add. Get it right and the line goes flat.'),
       },
       hints: [
         L('先放 R1 = 10 kΩ（電流約 5 µA），再試 R2。下方波形會畫出 Vref 對溫度的曲線。', 'Start with R1 = 10 kΩ (about 5 µA), then try R2. The waveform panel plots Vref against temperature.'),
@@ -113,17 +104,11 @@ export const ch6: Chapter = {
     {
       id: '6-2', chapter: 6, skipTest: true, part: ldoPart(3),
       title: L('低壓差穩壓器 LDO', 'Low-dropout regulator'),
-      story: L(
-        '數位電路的電流會在一微秒內從 1 mA 跳到 10 mA。你的 LDO 要從 1.8 V 穩穩地輸出 1.2 V，而且負載突變時不能晃、更不能振盪。',
-        'Digital logic jumps from 1 mA to 10 mA within 0.1 µs. Your LDO must regulate 1.8 V down to a steady 1.2 V and barely move when the load steps. The error amplifier is given, but its output resistance is 1 MΩ.',
-      ),
+      story: L('聲音處理器會突然醒來，0.1 微秒內多吃 9 mA。電壓不准晃。', 'The sound processor wakes up and eats 9 mA more within 0.1 microseconds. The voltage is not allowed to wobble.'),
       objective: L('輸出 1.2 V（±10 mV）。1 µF 負載電容、1 → 10 mA 負載步階時，輸出保持在 1.1–1.3 V。', 'Output 1.2 V (±10 mV). With a 1 µF load capacitor and a 1 → 10 mA load step, the output stays within 1.1–1.3 V.'),
       concept: {
         title: L('LDO 的三角取捨', 'The LDO triangle of trade-offs'),
-        body: L(
-          '誤差放大器增益 A0 決定直流精度（誤差 ≈ 1/迴路增益）；GBW 決定負載突變時回授多快追上。但誤差放大器的輸出電阻（1 MΩ）和傳輸管的閘極電容形成一個極點：傳輸管太大，閘極推不動、輸出晃得久；太小又供不出 10 mA（壓降不夠）。好的 LDO 在這三者間找平衡。',
-          'The error-amp gain A0 sets DC accuracy (error ≈ 1/loop gain); its GBW sets how fast the loop catches a load step. But the amplifier\'s 1 MΩ output resistance and the pass device\'s gate capacitance form a pole: a pass device that is too large can\'t be driven quickly and the output wobbles longer; too small and it can\'t deliver 10 mA (dropout). A good LDO balances all three.',
-        ),
+        body: L('跳的那一瞬間靠電容撐著，後面靠迴路追上。', 'The capacitor holds the first instant. The loop catches up after that.'),
       },
       hints: [
         L('PFET 當傳輸元件：源極 vin、汲極 out、閘極接運放輸出。分壓電阻 out → fb → 地，讓 fb = 0.9 V 時 out = 1.2 V。', 'PFET as the pass device: source vin, drain out, gate on the op-amp output. A divider out → fb → ground so out = 1.2 V when fb = 0.9 V.'),

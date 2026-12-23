@@ -37,7 +37,6 @@ export function ChipCard({ chapterId, highlight, compact }: { chapterId: number;
       <div className="chip-text">
         <span className="codex-tag"><Icon name={pr.icon} size={12} /> {t('chip.tag')}</span>
         <h4>{L(pr.name)}</h4>
-        {!compact && <p>{L(pr.story)}</p>}
         <p className="chip-count">{done ? t('chip.done') : t('chip.progress', { n: lit, of: levels.length })}</p>
       </div>
     </div>

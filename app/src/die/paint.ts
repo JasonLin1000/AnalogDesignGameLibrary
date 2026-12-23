@@ -190,7 +190,7 @@ export function dieArt(): DieArt {
 
 /** The data map with the powered cells and traces added in the green channel: full = on, half = on once the
  *  wave of power reaches it (everything in `wave`). */
-export function powerMap(lit: ReadonlySet<string>, wave: ReadonlySet<string>): HTMLCanvasElement {
+export function powerMap(lit: ReadonlySet<string>, wave: ReadonlySet<string>, off: ReadonlySet<string> = new Set()): HTMLCanvasElement {
   const out = canvas(), g = out.getContext('2d')!;
   g.drawImage(dieArt().base, 0, 0);
   g.scale(SCALE, SCALE);
@@ -206,7 +206,7 @@ export function powerMap(lit: ReadonlySet<string>, wave: ReadonlySet<string>): H
     g.beginPath(); g.rect(b.x - 5, b.y - 5, b.w + 10, b.h + 10); for (const c of cells) g.rect(c.x, c.y, c.w, c.h); g.fill('evenodd');
     for (const c of live) { paint(wave.has(c.id)); g.fillRect(c.x, c.y, c.w, c.h); }
   }
-  for (const t of TRACES) if (on(t.from)) { paint(wave.has(t.from)); g.beginPath(); t.pts.forEach(([x, y], i) => (i ? g.lineTo(x, y) : g.moveTo(x, y))); g.stroke(); }
+  for (const t of TRACES) if (on(t.from) && !off.has(`${t.from}>${t.to}`)) { paint(wave.has(t.from)); g.beginPath(); t.pts.forEach(([x, y], i) => (i ? g.lineTo(x, y) : g.moveTo(x, y))); g.stroke(); }
   paint([...lit].every((id) => wave.has(id)));
   if (lit.size) { g.fillRect(0, 0, 72, WORLD.h); g.fillRect(72, 0, WORLD.w - 72, 72); g.fillRect(WORLD.w - 72, 72, 72, WORLD.h - 72); g.fillRect(72, WORLD.h - 72, WORLD.w - 144, 72); }
   return out;

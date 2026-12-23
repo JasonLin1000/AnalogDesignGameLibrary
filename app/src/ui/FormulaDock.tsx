@@ -6,7 +6,7 @@ import { FORMULAS } from '../levels/formulas';
 import { Icon } from './Icon';
 
 const KEY = 'adg.view.dock';
-const readOpen = () => { try { return localStorage.getItem(KEY) !== '0'; } catch { return true; } };
+const readOpen = () => { try { return localStorage.getItem(KEY) === '1'; } catch { return false; } };
 
 export function FormulaDock({ levelId }: { levelId?: string }) {
   const { t, L } = useT();

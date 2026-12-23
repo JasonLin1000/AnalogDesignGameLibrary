@@ -37,20 +37,14 @@ const stage2 = (w7: string, l7: string, w8: string, l8: string) => withStart(sta
 export const secondStageLevel: Level = {
   id: '5-1a', chapter: 5, part: twoStagePart(1),
   title: L('第二級：共源增益級', 'Stage two: the gain stage'),
-  story: L(
-    '大型電路要一塊一塊做。先做兩級運放的第二級：一顆 PMOS 共源放大器 M7，負載是 NMOS 電流源 M8。偏壓電路（IB、M6）和測試台已經接好了。',
-    'Big circuits are built block by block. Start with stage two of the op-amp: a PMOS common-source amplifier M7 loaded by an NMOS current source M8. The bias (IB, M6) and the test bench are already wired.',
-  ),
+  story: L('放大一次不夠，再接一級。先單獨做好，等一下裝上去。', 'Amplifying once isn\'t enough. Build a second stage on its own first, bolt it on later.'),
   objective: L(
     '放入 M7（PFET：源極 vdd、閘極 x1、汲極 out）和 M8（NFET：閘極 nbias、汲極 out、源極接地），讓增益 ≥ 30 dB。',
     'Add M7 (PFET: source vdd, gate x1, drain out) and M8 (NFET: gate nbias, drain out, source ground) for a gain ≥ 30 dB.',
   ),
   concept: {
     title: L('本質增益 gm·ro', 'Intrinsic gain gm·ro'),
-    body: L(
-      '共源級的增益 = gm7 ×（ro7 ∥ ro8）。電流越大 gm 越大，但 ro 越小；L 越長 ro 越大。所以「增益」和「速度（gm/CL）」要取捨：大電流換頻寬，長通道換增益。',
-      'A common-source stage has gain gm7 × (ro7 ∥ ro8). More current raises gm but lowers ro; a longer L raises ro. So gain and speed (gm/CL) trade off: current buys bandwidth, channel length buys gain.',
-    ),
+    body: L('通道拉長，增益變高，速度變慢。增益 = gm7 ×（ro7 ∥ ro8）。', 'Longer channels: more gain, less speed. Gain = gm7 × (ro7 ∥ ro8).'),
   },
   hints: [
     L('M8 是 M6 的電流鏡：W8/W6 = 4 時，M8 流 80 µA。M7 會自動流同樣的電流（測試台用電感把 out 接回 x1）。', 'M8 mirrors M6: with W8/W6 = 4 it carries 80 µA. M7 carries the same current automatically (the bench ties out back to x1 through an inductor).'),
@@ -102,17 +96,11 @@ const comp = (cc: string, rz: string) => withStart(compStartSch,
 export const compensationLevel: Level = {
   id: '5-1b', chapter: 5, part: twoStagePart(2),
   title: L('Miller 補償：讓它不振盪', 'Miller compensation: stop the ringing'),
-  story: L(
-    '兩級都接好了（第一級 5T OTA、第二級是和 5-1a 一樣的共源級），增益很大——但相位掉得太快，一接成回授就會振盪。你的工作只有一件：在 x1 和 out 之間放上補償網路。',
-    'Both stages are wired (a 5T OTA, then a common-source stage like your 5-1a) and the gain is huge — but the phase falls too fast and it would oscillate in feedback. Your only job: add the compensation network between x1 and out.',
-  ),
+  story: L('放大器聽到自己的聲音，又放大一次，又聽到自己……然後它就開始尖叫。', 'The amplifier heard itself, amplified that, heard itself again… and now it\'s screaming.'),
   objective: L('在 x1 → Rz → Cc → out 放入補償：A0 ≥ 60 dB、UGB ≥ 5 MHz、相位邊限 ≥ 45°。', 'Add x1 → Rz → Cc → out: A0 ≥ 60 dB, UGB ≥ 5 MHz, phase margin ≥ 45°.'),
   concept: {
     title: L('相位邊限', 'Phase margin'),
-    body: L(
-      '增益掉到 0 dB（UGB）時，相位離 −180° 還有幾度，就是相位邊限。< 0° 會振盪，45° 會有明顯過衝，60° 左右最乾淨。Cc 越大越穩、頻寬越小；Rz 把右半平面零點推走，能多拿回幾十度。',
-      'The phase margin is how far the phase is from −180° where the gain crosses 0 dB (the UGB). Below 0° it oscillates, 45° rings noticeably, about 60° is clean. A larger Cc is more stable but slower; Rz pushes the right-half-plane zero away and wins back tens of degrees.',
-    ),
+    body: L('Cc 越大越冷靜，也越慢。相位邊限 60° 左右最舒服。', 'A bigger Cc is calmer and slower. Around 60° of phase margin feels just right.'),
   },
   hints: [
     L('相位邊限太小，輸出就會一直「晃」。補償的做法是在 x1 和 out 之間跨一顆電容 Cc（米勒電容）。', 'Too little phase margin makes the output ring. The fix is a capacitor Cc (Miller capacitor) bridging x1 and out.'),

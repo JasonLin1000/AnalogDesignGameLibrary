@@ -39,27 +39,18 @@ const twoStage = (o: { cc: string; rz: string; w7: string; w8: string; win?: str
 export const ch5: Chapter = {
   id: 5,
   title: L('第 5 章：運算放大器', 'Chapter 5: Operational amplifiers'),
-  intro: L(
-    '一級放大不夠，就串兩級——但每多一級，就多一個極點，回授時可能振盪。這章學會 Miller 補償、相位邊限，以及限制精密電路的最後一道牆：雜訊。',
-    'One stage isn\'t enough, so cascade two — but every stage adds a pole, and with feedback the circuit may oscillate. Learn Miller compensation, phase margin, and the last wall of precision circuits: noise.',
-  ),
+  intro: L('放大兩次，然後想辦法別讓它尖叫。', 'Amplify twice, then find a way to stop the screaming.'),
   levels: [
     secondStageLevel,
     compensationLevel,
     {
       id: '5-1', chapter: 5, part: twoStagePart(3),
       title: L('兩級 Miller 運放', 'Two-stage Miller op-amp'),
-      story: L(
-        '客戶要 60 dB 以上的增益，一顆 5T OTA 辦不到。加上第二級共源放大，再用一顆電容把兩個極點「拉開」，讓它接成回授時不會振盪。',
-        'The customer wants more than 60 dB of gain — one 5T OTA can\'t do it. Add a common-source second stage, then use a capacitor to split the two poles apart so it won\'t oscillate in feedback.',
-      ),
+      story: L('零件都在倉庫裡，全是你做的。今天把它們裝成一台。', 'The parts are all in the stockroom, and you made every one. Today you put them together.'),
       objective: L('A0 ≥ 60 dB、UGB ≥ 5 MHz、相位邊限 ≥ 45°（負載 2 pF）。', 'A0 ≥ 60 dB, UGB ≥ 5 MHz, phase margin ≥ 45° with a 2 pF load.'),
       concept: {
         title: L('Miller 補償與極點分離', 'Miller compensation and pole splitting'),
-        body: L(
-          'Cc 跨在第二級上，被放大成大電容：第一級極點變得很低（主極點），第二級極點被推高到 gm7/CL。GBW ≈ gm1/Cc。Cc 還會產生一個右半平面零點 gm7/Cc 吃掉相位，串一顆 Rz ≈ 1/gm7 就能把它移走。',
-          'Cc across the second stage is multiplied into a large capacitance: the first-stage pole drops low (dominant) while the second-stage pole is pushed up to gm7/CL. GBW ≈ gm1/Cc. Cc also creates a right-half-plane zero at gm7/Cc that eats phase; a series Rz ≈ 1/gm7 moves it away.',
-        ),
+        body: L('兩級負責放大，一顆 Cc 負責管秩序。', 'Two stages do the amplifying. One Cc keeps order.'),
       },
       hints: [
         L('第一級沿用 5T OTA。注意極性：第二級會反相，所以 vp 要接在「輸出側」M2 的閘極，vn 接 M1。', 'Reuse your 5T OTA as stage one. Mind the polarity: stage two inverts, so vp goes to the gate of M2 (the output side) and vn to M1.'),
@@ -95,17 +86,11 @@ export const ch5: Chapter = {
     {
       id: '5-2', chapter: 5, skipTest: true,
       title: L('雜訊：聽見電晶體的嘶嘶聲', 'Noise: hearing the transistors hiss'),
-      story: L(
-        '感測器的訊號只有幾微伏，放大器自己的雜訊卻把它淹沒了。低頻時最大的元兇是 1/f（閃爍）雜訊，它跟電晶體的面積有關。',
-        'The sensor signal is only a few microvolts, but the amplifier\'s own noise drowns it. At low frequency the main culprit is 1/f (flicker) noise, and it depends on transistor area.',
-      ),
+      story: L('半夜很安靜，晶片自己卻嘶嘶叫。電子在裡面亂跑，叫不聽。', 'It\'s midnight, dead quiet, and the chip goes hsss. The electrons are running around and won\'t listen.'),
       objective: L('用 5T OTA：等效輸入雜訊在 1 kHz ≤ 300 nV/√Hz，同時直流增益 ≥ 30 dB。', 'With a 5T OTA: input-referred noise at 1 kHz ≤ 300 nV/√Hz while keeping DC gain ≥ 30 dB.'),
       concept: {
         title: L('熱雜訊與 1/f 雜訊', 'Thermal and 1/f noise'),
-        body: L(
-          '熱雜訊 ≈ 4kT·γ/gm：電流越大越安靜。1/f 雜訊 ≈ K/(Cox·W·L·f)：面積越大越安靜。負載電流鏡的雜訊也會以 (gm3/gm1)² 的比例加到輸入端，所以負載要用長 L、低 gm。',
-          'Thermal noise ≈ 4kT·γ/gm: more current, less noise. 1/f noise ≈ K/(Cox·W·L·f): more area, less noise. Load-mirror noise adds at the input scaled by (gm3/gm1)², so give the load a long L and low gm.',
-        ),
+        body: L('低頻的嘶嘶聲怕大塊頭。輸入對做大，就安靜了。', 'Low-frequency hiss is afraid of size. Make the input pair bigger and it quiets down.'),
       },
       hints: [
         L('這是單級 OTA，極性和 5-1 相反：vp 接 M1、vn 接 M2（輸出側）。下方會畫出雜訊頻譜，低頻的斜線是 1/f 雜訊。', 'This is a single-stage OTA, so the polarity is the opposite of 5-1: vp to M1, vn to M2 (output side). The panel below plots the noise spectrum; the sloped low-frequency part is 1/f noise.'),

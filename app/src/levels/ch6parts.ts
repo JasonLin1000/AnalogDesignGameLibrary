@@ -27,17 +27,11 @@ const ctat = (i: string) => withStart(ctatStart, X('I', 'IE', { dc: i }, { p: 'v
 export const ctatLevel: Level = {
   id: '6-1a', chapter: 6, part: bandgapPart(1),
   title: L('CTAT：會隨溫度下降的電壓', 'CTAT: a voltage that falls with temperature'),
-  story: L(
-    '能隙參考電壓由兩個「方向相反」的溫度效應組成。第一個：雙極電晶體（PNP）的 VEB，溫度越高越小，叫 CTAT（與絕對溫度互補）。先用一個電流源把 Q1 偏壓起來，觀察它的溫度曲線。',
-    'A bandgap combines two temperature effects that pull in opposite directions. The first: a bipolar transistor\'s VEB, which shrinks as temperature rises — CTAT (complementary to absolute temperature). Bias Q1 with a current source and watch its temperature curve.',
-  ),
+  story: L('晶片要一把尺，夏天冬天都一樣長。先找一個天氣熱就縮水的材料。', 'The chip needs a ruler that\'s the same length in summer and winter. First, find something that shrinks in the heat.'),
   objective: L('從 vdd 放一個電流源到 e，讓 27 °C 時 VEB = 0.70–0.80 V。看看下方 VEB 對溫度的曲線。', 'Add a current source from vdd into e so VEB = 0.70–0.80 V at 27 °C. Then look at VEB versus temperature below.'),
   concept: {
     title: L('VEB 的溫度係數', 'The temperature coefficient of VEB'),
-    body: L(
-      'VEB = VT·ln(I / Is)。Is 隨溫度暴增，所以 VEB 每升 1 °C 大約掉 1.5～2 mV。電流每大 10 倍，VEB 只多約 60 mV——所以偏壓電流不需要很準。',
-      'VEB = VT·ln(I / Is). Is grows steeply with temperature, so VEB falls about 1.5–2 mV per °C. Ten times more current adds only about 60 mV to VEB, so the bias current needn\'t be precise.',
-    ),
+    body: L('每熱 1 °C，VEB 大約掉 2 mV。先記著，等一下拿來抵消。', 'VEB drops about 2 mV per °C. Remember that, we\'ll cancel it later.'),
   },
   hints: [
     L('電流源的 p 端接 vdd、n 端接 e：電流從 p 流經電流源到 n，再流進 Q1 的射極。', 'Current source p to vdd, n to e: current flows from p through the source to n, then into Q1\'s emitter.'),
@@ -73,22 +67,16 @@ const ptat = (i1: string, i2: string) => withStart(ptatStart,
 export const ptatLevel: Level = {
   id: '6-1b', chapter: 6, part: bandgapPart(2),
   title: L('PTAT：會隨溫度上升的電壓', 'PTAT: a voltage that rises with temperature'),
-  story: L(
-    '第二個效應：兩顆 PNP，Q2 是 Q1 的 8 倍大（m = 8）。流一樣的電流時，Q2 的電流密度只有 1/8，所以 VEB 比較小。這個差值 ΔVEB 和絕對溫度成正比，叫 PTAT。',
-    'The second effect: two PNPs, Q2 eight times larger than Q1 (m = 8). With equal currents Q2 runs at 1/8 the current density, so its VEB is smaller. That difference ΔVEB is proportional to absolute temperature: PTAT.',
-  ),
+  story: L('再找一個天氣熱就變長的。兩顆電晶體一大一小，電壓會差一點點。', 'Now something that grows in the heat. Take a big transistor and a small one: their voltages differ a tiny bit.'),
   objective: L('給 Q1、Q2 各一個電流源，讓 ΔVEB = V(a) − V(c2) 落在 54–66 mV。', 'Give Q1 and Q2 one current source each so ΔVEB = V(a) − V(c2) is 54–66 mV.'),
   concept: {
     title: L('ΔVEB = VT·ln(N)', 'ΔVEB = VT·ln(N)'),
-    body: L(
-      '兩顆電晶體電流相同、面積比 N 時，ΔVEB = VT·ln(N)，和 Is 無關。VT = kT/q 在 27 °C 約 25.9 mV，ln 8 ≈ 2.08，所以 ΔVEB ≈ 54 mV，而且每升 1 °C 增加約 0.18 mV。',
-      'With equal currents and an area ratio N, ΔVEB = VT·ln(N), independent of Is. VT = kT/q ≈ 25.9 mV at 27 °C and ln 8 ≈ 2.08, so ΔVEB ≈ 54 mV, rising about 0.18 mV per °C.',
-    ),
+    body: L('Q2 是 8 倍大，電流分散了，電壓就低一點：ΔVEB = VT·ln 8。越熱，差越多。', 'Q2 is 8 times bigger, so the current spreads out and its voltage is lower: ΔVEB = VT·ln 8. The hotter, the bigger the gap.'),
   },
   hints: [
     L('兩個電流源都從 vdd 出發，一個進 a、一個進 c2。', 'Both current sources start at vdd: one into a, one into c2.'),
     L('兩邊電流不一樣時，電流比也會進到 ln 裡：ΔVEB = VT·ln(8·I1/I2)。', 'With unequal currents their ratio enters the ln too: ΔVEB = VT·ln(8·I1/I2).'),
-    L('★★：真實的電晶體有射極、基極串聯電阻，電流大時會多出一點壓降。電流相等、而且小到 1 µA 左右，才會接近理想的 54 mV。', '★★: real transistors have series emitter and base resistance that adds a little drop at high current. Equal currents of about 1 µA bring ΔVEB close to the ideal 54 mV.'),
+    L('★★：真的電晶體自己帶一點電阻，電流大就會多掉電壓。兩邊都用 1 µA 左右最準。', '★★: real transistors have series emitter and base resistance that adds a little drop at high current. Equal currents of about 1 µA bring ΔVEB close to the ideal 54 mV.'),
   ],
   palette: [{ kind: 'I', max: 2, params: { dc: '5u' } }],
   start: ptatStart,
@@ -119,17 +107,11 @@ const pass = (w: string, nf: string) => withStart(passStart, X('PFET', 'MPASS', 
 export const passLevel: Level = {
   id: '6-2a', chapter: 6, part: ldoPart(1),
   title: L('傳輸管：最後的閥門', 'The pass device: the final valve'),
-  story: L(
-    'LDO 的核心是一顆大 PMOS「傳輸管」，像水龍頭一樣控制從 vin 流到 out 的電流。這一關閘極已經拉到 0 V（全開），負載要 10 mA。PMOS 夠大，壓降（dropout）才會小。',
-    'At the heart of an LDO is a large PMOS pass device, a tap controlling the current from vin to out. Here its gate is pulled to 0 V (fully on) and the load draws 10 mA. Only a large enough PMOS keeps the dropout small.',
-  ),
+  story: L('電池的電要先過一道閥門。門太小，聲音處理器會餓。', 'Battery power goes through a valve first. Too small and the sound processor goes hungry.'),
   objective: L('放一顆 PFET（源極 vin、閘極 vg、汲極 out），供 10 mA 時 out ≥ 1.5 V（壓降 ≤ 0.3 V）。', 'Place a PFET (source vin, gate vg, drain out) so out ≥ 1.5 V at 10 mA (dropout ≤ 0.3 V).'),
   concept: {
     title: L('壓降與閘極電容', 'Dropout and gate capacitance'),
-    body: L(
-      '全開的 PMOS 像一顆電阻 R_on ∝ L / W，壓降 = I × R_on。W 越大壓降越小，但閘極電容也越大，誤差放大器要推動它就越慢——這就是 LDO 速度和效率的取捨。慢速 corner、低溫時 PMOS 最弱。',
-      'A fully-on PMOS acts like a resistor R_on ∝ L / W, and the dropout is I × R_on. A wider device drops less but has more gate capacitance, so the error amplifier drives it more slowly: the LDO\'s speed/efficiency trade-off. The PMOS is weakest at the slow corners and low temperature.',
-    ),
+    body: L('門越寬，路上掉的電壓越少。但是大門也比較難推，之後會慢。', 'A wider valve loses less voltage. It\'s also heavier to push, so it will be slower later.'),
   },
   hints: [
     L('PFET 的源極接 vin、閘極接 vg、汲極接 out。它像一個水閥，W 越大閥門越寬。', 'PFET source to vin, gate to vg, drain to out. It works like a valve: the bigger W, the wider the valve.'),
@@ -173,17 +155,11 @@ const loop = (a0: string, r1 = '100k', r2 = '300k') => withStart(loopStart,
 export const loopLevel: Level = {
   id: '6-2b', chapter: 6, part: ldoPart(2),
   title: L('回授迴路：自動穩住電壓', 'The feedback loop: holding the voltage'),
-  story: L(
-    '傳輸管準備好了。現在加上「大腦」：分壓電阻把 out 縮小成 fb，誤差放大器比較 fb 和 0.9 V 的參考電壓，自動調整傳輸管的閘極，讓 out 剛好 1.2 V。',
-    'The pass device is ready. Now add the brain: a divider scales out down to fb, and the error amplifier compares fb with the 0.9 V reference and adjusts the pass device\'s gate until out is exactly 1.2 V.',
-  ),
+  story: L('用手撐電壓，手會痠。交給放大器，它不用下班。', 'Holding a voltage by hand gets tiring. Give the job to an amplifier. It never clocks out.'),
   objective: L('放入誤差放大器和兩顆分壓電阻，讓 out = 1.2 V（±10 mV）。', 'Add the error amplifier and a two-resistor divider so out = 1.2 V (±10 mV).'),
   concept: {
     title: L('負回授與迴路增益', 'Negative feedback and loop gain'),
-    body: L(
-      '穩態時 fb ≈ vref，所以 Vout = Vref × (1 + R1/R2)。殘留誤差約為 1 /（迴路增益），迴路增益 ≈ A0 × R2/(R1+R2) × 傳輸管增益。極性很重要：PMOS 是反相的，所以運放的 + 端接 fb、− 端接 vref，整個迴路才是負回授。',
-      'In steady state fb ≈ vref, so Vout = Vref × (1 + R1/R2). The residual error is about 1 / (loop gain), with loop gain ≈ A0 × R2/(R1+R2) × the pass device\'s gain. Polarity matters: the PMOS inverts, so the op-amp\'s + input takes fb and − takes vref, making the whole loop negative feedback.',
-    ),
+    body: L('放大器整天只做一件事：比較 fb 和 vref，再去推閥門。Vout = Vref × (1 + R1 ÷ R2)。', 'The amplifier has one job: compare fb with vref and nudge the valve. Vout = Vref × (1 + R1 ÷ R2).'),
   },
   hints: [
     L('1.2 / 0.9 = 1 + R1/R2，所以 R1 : R2 = 1 : 3。', '1.2 / 0.9 = 1 + R1/R2, so R1 : R2 = 1 : 3.'),

@@ -5,11 +5,11 @@ import { useEditor } from '../schematic/store';
 import { Icon } from './Icon';
 import { CalcButton } from './Calculator';
 
-function Btn({ label, keyHint, active, disabled, onClick, icon }: {
-  label: string; keyHint?: string; active?: boolean; disabled?: boolean; onClick: () => void; icon: string;
+function Btn({ label, keyHint, active, disabled, onClick, icon, tour }: {
+  label: string; keyHint?: string; active?: boolean; disabled?: boolean; onClick: () => void; icon: string; tour?: string;
 }) {
   return (
-    <button className={`tb${active ? ' active' : ''}`} onClick={onClick} disabled={disabled} title={keyHint ? `${label} (${keyHint})` : label} aria-label={label}>
+    <button className={`tb${active ? ' active' : ''}`} data-tour={tour} onClick={onClick} disabled={disabled} title={keyHint ? `${label} (${keyHint})` : label} aria-label={label}>
       <span className="tb-icon" aria-hidden="true"><Icon name={icon} /></span>
       <span className="tb-label">{label}</span>
     </button>
@@ -43,11 +43,11 @@ export function Toolbar({ onRun, running, progress, levelId, calcLevel }: { onRu
   return (
     <div className={`toolbar${compact ? ' compact' : ''}`} role="toolbar" ref={bar} data-tour="toolbar">
       <Btn icon="select" label={k('tool.select')} keyHint="Esc" active={ed.tool.kind === 'select'} onClick={() => ed.setTool({ kind: 'select' })} />
-      <Btn icon="wire" label={k('tool.wire')} keyHint="W" active={ed.tool.kind === 'wire'} onClick={() => ed.setTool({ kind: 'wire' })} />
+      <Btn tour="tb-wire" icon="wire" label={k('tool.wire')} keyHint="W" active={ed.tool.kind === 'wire'} onClick={() => ed.setTool({ kind: 'wire' })} />
       <Btn icon="label" label={k('tool.label')} keyHint="L" active={ed.tool.kind === 'label'} onClick={() => ed.setAskLabel(true)} />
       <Btn icon="probe" label={k('tool.probe')} keyHint="P" active={ed.tool.kind === 'probe'} onClick={() => ed.setTool({ kind: 'probe' })} />
       <span className="tb-sep" />
-      <Btn icon="rotate" label={k('tool.rotate')} keyHint="R" disabled={!hasSel && ed.tool.kind !== 'place'} onClick={ed.rotateSelection} />
+      <Btn tour="tb-rotate" icon="rotate" label={k('tool.rotate')} keyHint="R" disabled={!hasSel && ed.tool.kind !== 'place'} onClick={ed.rotateSelection} />
       <Btn icon="mirror" label={k('tool.mirror')} keyHint="E" disabled={!hasSel && ed.tool.kind !== 'place'} onClick={ed.mirrorSelection} />
       <Btn icon="edit" label={k('tool.props')} keyHint="Q" disabled={!ed.selection.some((s) => ed.sch.parts.some((p) => p.id === s))}
         onClick={() => { const id = ed.selection.find((s) => ed.sch.parts.some((p) => p.id === s)); if (id) ed.setEditing(id); }} />

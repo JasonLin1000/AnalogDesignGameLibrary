@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { touchDay, trackPass, trackRiddleLay, type Achievement } from '../game/achievements';
-import { nextLevel, useProgress, newlyUnlocked } from '../game/progress';
+import { useProgress, newlyUnlocked } from '../game/progress';
 import { useT, type MessageKey } from '../i18n';
 import { maxStars } from '../levels/evaluate';
 import type { LayoutLevel, LayoutSpec } from '../levels/types';
@@ -21,7 +21,6 @@ import { Stars } from './BriefPanel';
 import { StaticSchematic } from './StaticSchematic';
 import { SuccessModal } from './SuccessModal';
 import { CoachCard } from './FormulaCard';
-import type { AnyLevel } from '../levels/types';
 import { IntroCards, hasIntro, introSeen } from './IntroCards';
 import { forgetLevel } from '../game/backup';
 import { useTour } from '../game/tours';
@@ -33,7 +32,7 @@ import { RiddleChip } from './RiddleChip';
 import { CalcButton, Calculator } from './Calculator';
 import { FormulaDock } from './FormulaDock';
 import { MISSIONS } from '../levels/missions';
-import { NextLevelButton } from './NextLevelButton';
+import { usePass } from './usePass';
 import { GuidePanel } from './GuidePanel';
 import { Icon } from './Icon';
 
@@ -49,14 +48,13 @@ function Btn({ icon, label, k, active, disabled, onClick }: { icon: React.ReactN
   );
 }
 
-export function LayoutWorkbench({ level, onExit, onGoto }: { level: LayoutLevel; onExit: () => void; onGoto: (id: string) => void }) {
+export function LayoutWorkbench({ level, onExit, onGoto, onMap }: { level: LayoutLevel; onExit: () => void; onGoto: (id: string) => void; onMap: () => void }) {
   const { t, L } = useT();
   const st = useLayout();
   const progress = useProgress();
   const [check, setCheck] = useState<{ r: LayoutCheck; version: number } | null>(null);
   const [focus, setFocus] = useState<number | null>(null);
   const [achv, setAchv] = useState<Achievement[]>([]);
-  const [opened, setOpened] = useState<AnyLevel[]>([]);
   const [tab, setTab] = useState<'ref' | 'drc' | 'lvs' | 'ex' | 'lde' | 'post' | 'yield'>('ref');
   const [running, setRunning] = useState(false);
   const [prog, setProg] = useState({ done: 0, total: 0 });
@@ -64,7 +62,7 @@ export function LayoutWorkbench({ level, onExit, onGoto }: { level: LayoutLevel;
   const sim = needsSim(level);
   const hasYield = [...level.specs, ...(level.stars ?? []).flat()].some((s) => s.kind === 'yield');
   const [hl, setHl] = useState<Highlight | null>(null);
-  const [success, setSuccess] = useState<number | null>(null);
+  const pass = usePass(level, onGoto, onMap);
   const [overlay, setOverlay] = useState(false);
   const [redo, setRedo] = useState(0);
   const runGen = useRef(0);
@@ -79,7 +77,7 @@ export function LayoutWorkbench({ level, onExit, onGoto }: { level: LayoutLevel;
 
   useEffect(() => {
     st.load(loadDraft(level.id) ?? level.start, { pcells: level.pcells });
-    setCheck(null); setFocus(null); setHl(null); setSuccess(null); setOverlay(false); setTab('ref'); assisted.delete(level.id);
+    setCheck(null); setFocus(null); setHl(null); setOverlay(false); setTab('ref'); setAchv([]); assisted.delete(level.id);
     setIntro(hasIntro(level.id) && !introSeen(level.id));
   }, [level.id]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => {
@@ -89,7 +87,7 @@ export function LayoutWorkbench({ level, onExit, onGoto }: { level: LayoutLevel;
 
   const task = useTour((s) => s.task), scene = useOhm((s) => s.queue.length > 0);
   useEffect(() => {
-    if (intro || scene) return;
+    if (level.guide || intro || scene) return; // tool tutorials have their own coach
     const id = setTimeout(() => useTour.getState().offerCourse('layout'), 900);
     return () => clearTimeout(id);
   }, [intro, level.id, scene]);
@@ -129,9 +127,11 @@ export function LayoutWorkbench({ level, onExit, onGoto }: { level: LayoutLevel;
     if (r.stars > 0) {
       const starsBefore = useProgress.getState().stars;
       const before = starsBefore[level.id] ?? 0;
-      progress.record(level.id, r.stars, !assisted.has(level.id)); setSuccess(r.stars);
-      setOpened(before === 0 ? newlyUnlocked(starsBefore, useProgress.getState().stars) : []);
-      setAchv(trackPass({ levelId: level.id, earned: r.stars, max: maxStars(level), before, stars: useProgress.getState().stars, assisted: assisted.has(level.id) }, true));
+      progress.record(level.id, r.stars, !assisted.has(level.id));
+      const report = r.stars >= maxStars(level) && before < maxStars(level);
+      pass.award(r.stars, before, before === 0 ? newlyUnlocked(starsBefore, useProgress.getState().stars) : []);
+      const got = trackPass({ levelId: level.id, earned: r.stars, max: maxStars(level), before, stars: useProgress.getState().stars, assisted: assisted.has(level.id) }, report);
+      setAchv((a) => [...a, ...got]);
     } else { sfx.fail(); setTimeout(() => useTour.getState().offer('layout3'), 300); }
   };
 
@@ -157,7 +157,7 @@ export function LayoutWorkbench({ level, onExit, onGoto }: { level: LayoutLevel;
     forgetLevel(level.id);
     st.load(level.start, { pcells: level.pcells });
     setCheck(null); setFocus(null); setHl(null); setOverlay(false); setRedo((n) => n + 1); assisted.delete(level.id);
-    setIntro(hasIntro(level.id));
+    setIntro(hasIntro(level.id)); pass.reset();
   };
 
   const tool = st.tool.kind;
@@ -179,7 +179,6 @@ export function LayoutWorkbench({ level, onExit, onGoto }: { level: LayoutLevel;
       </li>
     );
   };
-  const next = nextLevel(level, progress.stars, progress.unlockAll);
   const heat: Heat | null = level.lde && showHeat && (level.lde.gx || level.lde.gy || (r && !stale))
     ? { gx: level.lde.gx ?? 0, gy: level.lde.gy ?? 0, tags: r && !stale ? r.ex.devices.map((d) => ({ x: (d.gate.x0 + d.gate.x1) / 2, y: (d.gate.y0 + d.gate.y1) / 2, text: `${((r.shifts[d.id]?.total ?? 0) * 1000).toFixed(2)} mV` })) : [] }
     : null;
@@ -218,7 +217,7 @@ export function LayoutWorkbench({ level, onExit, onGoto }: { level: LayoutLevel;
           <CoachCard levelId={level.id} story={<p>{L(level.story)}</p>} />
           <section className="brief-group brief-task">
           <MissionPin level={level} />
-          {level.guide && <GuidePanel levelId={level.id} steps={level.guide} ctx={{ kind: 'lay', doc: st.doc, layer: st.layer, rulers: st.rulers.length, tool: st.tool.kind, editing: st.editing !== null, passed: (progress.stars[level.id] ?? 0) > 0 }} />}
+          {level.guide && <GuidePanel levelId={level.id} steps={level.guide} ctx={{ kind: 'lay', doc: st.doc, layer: st.layer, rulers: st.rulers.length, tool: st.tool.kind, editing: st.editing !== null, passed: (progress.stars[level.id] ?? 0) > 0 }} paused={intro || pass.busy} />}
           <h3>{t('brief.specs')} <span className="muted">★</span></h3>
           <ul className="specs" data-tour="specs">{level.specs.map((s, i) => specRow(s, r?.main[i]))}</ul>
           {level.stars?.map((tier, k) => (
@@ -230,7 +229,7 @@ export function LayoutWorkbench({ level, onExit, onGoto }: { level: LayoutLevel;
           {stale && <p className="note">{t('brief.stale')}</p>}
           <RiddleChip levelId={level.id} />
           </section>
-          <HintLadder levelId={level.id} resetKey={redo} hints={level.hints} version={st.version} run={run} paused={intro || success !== null} solved={(progress.stars[level.id] ?? 0) > 0}
+          <HintLadder levelId={level.id} resetKey={redo} hints={level.hints} version={st.version} run={run} paused={intro || pass.busy} solved={(progress.stars[level.id] ?? 0) > 0}
             answer={answerLayout ? () => (
               <div className="show-me">
                 <p className="note">{t('lay.answerNote')}</p>
@@ -307,15 +306,13 @@ export function LayoutWorkbench({ level, onExit, onGoto }: { level: LayoutLevel;
         </div>
         <LayerPanel />
       </div>
-      {next && (progress.stars[level.id] ?? 0) > 0 && success === null && <NextLevelButton onClick={() => onGoto(next.id)} />}
+      {pass.layer}
       <Calculator levelId={level.id} schematic={false} />
       {intro && <IntroCards level={level} onClose={() => setIntro(false)} />}
       <LayoutProps />
       <LayoutLabelPrompt />
       <PcellPrompt />
-      {success !== null && (
-        <SuccessModal level={level} stars={success} hasNext={!!next} achv={achv} opened={opened} onStay={() => setSuccess(null)} onNext={() => { setSuccess(null); if (next) onGoto(next.id); }} onGo={(id) => { setSuccess(null); onGoto(id); }} />
-      )}
+      {pass.success !== null && <SuccessModal level={level} stars={pass.success} next={pass.next} achv={achv} opened={pass.opened} onStay={pass.stay} onGo={pass.go} />}
     </div>
   );
 }

@@ -6,17 +6,13 @@ import { useT } from '../i18n';
 import type { WidgetName } from '../levels/intros';
 import { formatEng } from '../schematic/units';
 import { BodeExplorer } from './BodeExplorer';
-import { CentroidExplorer, IrDropExplorer, MosTopExplorer, StackExplorer, WireRcExplorer, YieldExplorer } from './Explainers3';
-import { CsAmpExplorer, DiffPairExplorer, DiodeExplorer, MosExplorer, RingingExplorer, TempcoExplorer } from './Explainers2';
+import { CsAmpExplorer, DiodeExplorer, MosExplorer, MosTopExplorer, RingingExplorer, TempcoExplorer } from './Explainers2';
 import { Icon } from './Icon';
+import { TOYS } from './Toys';
 import { CakeGame, PlumberGame, TowerGame } from './Games';
 import { CopierGame, DoorGame, GateGame } from './Games2';
 import { PoleGame, SeesawGame, TugGame } from './Games3';
 import { LineGame, ParkingGame, SymmetryGame, ThermoGame } from './Games4';
-import { DiodeConcept, OhmConcept, RcConcept, SquareConcept } from './Concepts';
-import { PICTURES } from './Pictures';
-import { BandgapConcept, DbConcept, DiffPairConcept, DividerConcept, MirrorConcept, PmConcept } from './Concepts2';
-import { CentroidConcept, ContactsConcept, LayersConcept, WireConcept, WpeConcept, YieldConcept } from './Concepts3';
 
 function Slider({ label, v, set, lo, hi, shown, step = 0.01 }: { label: string; v: number; set: (n: number) => void; lo: number; hi: number; shown: string; step?: number }) {
   return (
@@ -35,35 +31,6 @@ function Panel({ children, readout, controls }: { children: ReactNode; readout: 
       <div className="bx-readout" aria-live="polite">{readout}</div>
       <div className="bx-controls">{controls}</div>
     </div>
-  );
-}
-
-// ---------------- voltage and current as water ----------------
-function WaterExplorer() {
-  const { t } = useT();
-  const [V, setV] = useState(6);
-  const [lr, setLr] = useState(3); // R = 1 kΩ
-  const R = 10 ** lr, I = V / R;
-  const level = 10 + (V / 12) * 90;           // water height in the tank (px)
-  const pipe = 4 + (1 - (lr - 2) / 2) * 14;    // pipe thickness: thick = small resistance
-  const speed = I > 1e-6 ? Math.max(0.25, Math.min(4, 0.012 / I)) : 0;
-  return (
-    <Panel
-      readout={<><span>{t('ex.water.v')} <b>{V.toFixed(1)} V</b></span><span>{t('ex.water.r')} <b>{formatEng(R, 'Ω', 3)}</b></span><span>I = V ÷ R = <b>{formatEng(I, 'A', 3)}</b></span></>}
-      controls={<>
-        <Slider label={t('ex.water.vs')} v={V} set={setV} lo={0} hi={12} step={0.5} shown={`${V.toFixed(1)} V`} />
-        <Slider label={t('ex.water.rs')} v={lr} set={setLr} lo={2} hi={4} shown={formatEng(R, 'Ω', 3)} />
-      </>}>
-      <svg viewBox="0 0 360 150" className="ex-svg" role="img" aria-label={t('ex.water.aria')}>
-        <rect x={20} y={20} width={70} height={110} className="ex-tank" />
-        <rect x={21} y={130 - level} width={68} height={level - 1} className="ex-water" />
-        <text x={55} y={14} className="bx-tick" textAnchor="middle">{t('ex.water.tank')}</text>
-        <rect x={90} y={125 - pipe} width={250} height={pipe} className="ex-pipe" />
-        {speed > 0 && <line x1={92} x2={338} y1={125 - pipe / 2} y2={125 - pipe / 2} className="ex-flow" style={{ animationDuration: `${speed}s`, strokeWidth: Math.max(2, pipe - 3) }} />}
-        <text x={215} y={108 - pipe} className="bx-tick" textAnchor="middle">{t('ex.water.pipe')}</text>
-        <text x={340} y={146} className="bx-tick" textAnchor="end">{t('ex.water.flow')}</text>
-      </svg>
-    </Panel>
   );
 }
 
@@ -229,7 +196,7 @@ function RcStepExplorer() {
   useEffect(() => {
     if (matchMedia('(prefers-reduced-motion: reduce)').matches) { setPh(1); return; }
     let raf = 0; const t0 = performance.now();
-    const step = (now: number) => { setPh(((now - t0) / 3000) % 1); raf = requestAnimationFrame(step); };
+    const step = (now: number) => { setPh((Math.max(0, now - t0) / 3000) % 1); raf = requestAnimationFrame(step); };
     raf = requestAnimationFrame(step);
     return () => cancelAnimationFrame(raf);
   }, []);
@@ -284,24 +251,7 @@ export const WIDGETS: Record<WidgetName, () => ReactElement> = {
   'game-parking': ParkingGame,
   'game-symmetry': SymmetryGame,
   'game-line': LineGame,
-  'concept-ohm': OhmConcept,
-  'concept-rc': RcConcept,
-  'concept-diode': DiodeConcept,
-  'concept-square': SquareConcept,
-  'concept-db': DbConcept,
-  'concept-divider': DividerConcept,
-  'concept-mirror': MirrorConcept,
-  'concept-diffpair': DiffPairConcept,
-  'concept-pm': PmConcept,
-  'concept-bandgap': BandgapConcept,
-  'concept-layers': LayersConcept,
-  'concept-contacts': ContactsConcept,
-  'concept-centroid': CentroidConcept,
-  'concept-wpe': WpeConcept,
-  'concept-wire': WireConcept,
-  'concept-yield': YieldConcept,
-  ...PICTURES,
-  water: WaterExplorer,
+  ...TOYS,
   prefix: PrefixGame,
   power: PowerExplorer,
   sine: SineExplorer,
@@ -310,13 +260,7 @@ export const WIDGETS: Record<WidgetName, () => ReactElement> = {
   diode: DiodeExplorer,
   'mos-iv': MosExplorer,
   'cs-amp': CsAmpExplorer,
-  'diff-pair': DiffPairExplorer,
   ringing: RingingExplorer,
   tempco: TempcoExplorer,
-  stack: StackExplorer,
   'mos-top': MosTopExplorer,
-  centroid: CentroidExplorer,
-  'wire-rc': WireRcExplorer,
-  irdrop: IrDropExplorer,
-  yield: YieldExplorer,
 };

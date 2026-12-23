@@ -15,20 +15,14 @@ export const TAPEOUT = { lo: 190e-6, hi: 210e-6 }; // provisional, calibrated be
 const tapeout: LayoutLevel = {
   id: '10-1', chapter: 10, mode: 'layout', skipTest: true,
   title: L('Tape-out：交給晶圓廠', 'Tape-out: off to the foundry'),
-  story: L(
-    '畢業專題！客戶要一個 1:4 的電流鏡：50 µA 進、200 µA 出。這次要真的下線——晶圓上的每一顆晶片都會有隨機不匹配，還有從左到右的製程梯度。良率不夠，整批晶圓就報廢。',
-    'Graduation project! The customer wants a 1:4 current mirror: 50 µA in, 200 µA out. This time it really goes to the fab — every die on the wafer has random mismatch plus a left-to-right process gradient. Miss the yield and the whole lot is scrap.',
-  ),
+  story: L('最後一塊。畫完就送工廠。送出去以後，沒有復原鍵。', 'The last piece. When it\'s drawn it goes to the factory. There is no undo after that.'),
   objective: L(
     '畫出 MREF（4 µm / 1 µm）與 MOUT（4 × 4 µm / 1 µm）。Post-layout 輸出電流要在 190–210 µA，30 顆晶片的 Monte Carlo 良率 ≥ 90%。',
     'Lay out MREF (4 µm / 1 µm) and MOUT (4 × 4 µm / 1 µm). The post-layout output current must be 190–210 µA, with ≥ 90% Monte Carlo yield over 30 dies.',
   ),
   concept: {
     title: L('良率：系統性 + 隨機', 'Yield: systematic + random'),
-    body: L(
-      '晶片的偏差 = 系統性（梯度、WPE、IR drop——靠好的 layout 消除）+ 隨機（Pelgrom 不匹配——只能靠面積降低）。共質心把系統性誤差壓到零，剩下的隨機分布決定良率。量產時，良率就是利潤。',
-      'Die-to-die error = systematic (gradients, WPE, IR drop — removed by good layout) + random (Pelgrom mismatch — reduced only by area). A common centroid drives the systematic part to zero; what remains is the random spread, and that sets the yield. In production, yield is profit.',
-    ),
+    body: L('排列對付固定的偏差，面積對付運氣。兩個都要。', 'Arrangement beats the steady errors. Area beats the luck. You need both.'),
   },
   hints: [
     L('五個相同的單元（W = 4 µm、L = 1 µm）排成一列：MOUT、MOUT、MREF、MOUT、MOUT。MREF 在中間，兩邊的質心就重合了。', 'Five identical units (W = 4 µm, L = 1 µm) in a row: MOUT, MOUT, MREF, MOUT, MOUT. With MREF in the middle, the centroids coincide.'),
@@ -65,9 +59,6 @@ const tapeout: LayoutLevel = {
 export const ch10: Chapter = {
   id: 10,
   title: L('第 10 章：畢業專題', 'Chapter 10: Graduation project'),
-  intro: L(
-    '從電路圖、pre-sim、layout、DRC、LVS、寄生抽取、post-sim 到 Monte Carlo 良率——走完一次完整的類比設計流程，把你的設計送進晶圓廠。',
-    'Schematic, pre-sim, layout, DRC, LVS, parasitic extraction, post-sim and Monte Carlo yield — walk the complete analog design flow once and send your design to the fab.',
-  ),
+  intro: L('最後一塊。做完，整顆晶片送去工廠。', 'The last piece. Then the whole chip goes to the factory.'),
   levels: [tapeout],
 };

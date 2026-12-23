@@ -2,7 +2,8 @@
 import { useEffect, useRef, useState } from 'react';
 import { PeekBadge } from './HintLadder';
 import { downloadJson, readJsonFile, useCustom, validateLevel } from '../game/custom';
-import { chapterComplete, chapterUnlocked, levelUnlocked, passed, useProgress } from '../game/progress';
+import { chapterComplete, chapterUnlocked, forkPending, levelUnlocked, openLevels, passed, useProgress, waitingFork } from '../game/progress';
+import { FORKS } from '../levels/forks';
 import { experience, useQuiz } from '../game/xp';
 import { ACHIEVEMENTS, liveStreak, useAchv } from '../game/achievements';
 import { useT } from '../i18n';
@@ -14,13 +15,14 @@ import { prefersReducedMotion } from '../die/renderer';
 import { Stars } from './BriefPanel';
 import { Icon } from './Icon';
 import { IpStepper } from './IpStepper';
+import { Junction } from './usePass';
 import { DieMap, type DieMapHandle } from './DieMap';
 import { ChipCard } from './ChipCard';
 import { useReturns } from '../game/returns';
 import { dayOf } from '../game/cases';
 import { ChipPhoto } from './ChipPhoto';
 import { ChipLab } from './ChipLab';
-import { RoleNote } from './MissionCard';
+import { RoleNote, missionOf } from './MissionCard';
 import { lessonsDone } from './BasicsPage';
 import { LESSONS } from '../levels/basics';
 
@@ -30,26 +32,32 @@ export function currentLevel(stars: Record<string, number>, all: boolean): AnyLe
     if (!chapterUnlocked(stars, ch.id, all)) continue; // chapters open out of order on the die
     if (chapterComplete(stars, ch.id)) continue;
     const open = ch.levels.filter((l) => levelUnlocked(stars, l, all) && !passed(stars, l.id));
-    return open.find((l) => !l.skipTest) ?? open[0] ?? null;
+    if (open.length) return open.find((l) => !l.skipTest) ?? open[0]; // the rest may be waiting for a fork
   }
-  return CHAPTERS.flatMap((c) => c.levels).find((l) => !passed(stars, l.id)) ?? null;
+  return openLevels(stars, all)[0] ?? null;
 }
 
-type View = { kind: 'level'; id: string } | { kind: 'chapter'; id: number } | { kind: 'custom' } | { kind: 'lab' } | null;
+/** Passed forks whose power has not gone anywhere yet: the player has to choose before the map makes sense. */
+export const undecided = (stars: Record<string, number>, all: boolean, routes: Record<string, unknown[]>) =>
+  Object.keys(FORKS).filter((id) => !routes[id]?.length && forkPending(stars, id, all));
+
+type View = { kind: 'level'; id: string } | { kind: 'chapter'; id: number } | { kind: 'custom' } | { kind: 'lab' } | { kind: 'pick' } | null;
 const NARROW = 820;
 
-export function HomeScreen({ onPlay, onSandbox, lab }: { onPlay: (id: string) => void; onSandbox: () => void; lab?: boolean }) {
+export function HomeScreen({ onPlay, onSandbox, lab, pick: choosing }: { onPlay: (id: string) => void; onSandbox: () => void; lab?: boolean; pick?: boolean }) {
   const { t } = useT();
   const p = useProgress();
   const cur = currentLevel(p.stars, p.unlockAll);
-  const [view, setView] = useState<View>(lab ? { kind: 'lab' } : null);
+  const [view, setView] = useState<View>(lab ? { kind: 'lab' } : choosing ? { kind: 'pick' } : null);
+  const [junction, setJunction] = useState<string | null>(null);
+  const waiting = undecided(p.stars, p.unlockAll, p.routes)[0];
   const [photo, setPhoto] = useState(false);
   const [diving, setDiving] = useState(false);
   const map = useRef<DieMapHandle>(null);
   const dailyDone = useReturns((s) => !!s.days[dayOf()]);
 
   const level = view?.kind === 'level' ? findLevel(view.id) ?? null : cur;
-  const back = () => { if (lab) { location.hash = ''; return; } setView(null); map.current?.overview(); };
+  const back = () => { if (lab || choosing) { location.hash = ''; return; } setView(null); map.current?.overview(); };
   const showChapter = (id: number) => { setView({ kind: 'chapter', id }); map.current?.toChapter(id); };
   // fly into the cell, then open the level
   const play = (id: string) => {
@@ -67,10 +75,10 @@ export function HomeScreen({ onPlay, onSandbox, lab }: { onPlay: (id: string) =>
   };
   useEffect(() => {
     if (!view) return;
-    const k = (e: KeyboardEvent) => { if (e.key === 'Escape' && !photo) back(); };
+    const k = (e: KeyboardEvent) => { if (e.key === 'Escape' && !photo && !junction) back(); };
     window.addEventListener('keydown', k);
     return () => window.removeEventListener('keydown', k);
-  }, [view, photo]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [view, photo, junction]); // eslint-disable-line react-hooks/exhaustive-deps
 
   return (
     <main className={`die-home${diving ? ' diving' : ''}`}>
@@ -79,9 +87,11 @@ export function HomeScreen({ onPlay, onSandbox, lab }: { onPlay: (id: string) =>
 
       <section className="die-panel" data-tour="home-mission" aria-live="polite">
         {view && <button className="link die-back" onClick={back}><Icon name="arrowLeft" size={14} /> {t('home.whole')}</button>}
-        {view?.kind === 'lab' ? <ChipLab onPick={pick} /> : view?.kind === 'custom' ? <CustomSection onEdit={(id) => { location.hash = id ? `editor/${id}` : 'editor'; }} onPlayCustom={(id) => { location.hash = `custom/${id}`; }} />
+        {view?.kind === 'pick' ? <PickView onPlay={play} onPick={pick} onJunction={setJunction} />
+          : !view && waiting ? <ForkView id={waiting} onJunction={setJunction} onPick={() => setView({ kind: 'pick' })} />
+          : view?.kind === 'lab' ? <ChipLab onPick={pick} /> : view?.kind === 'custom' ? <CustomSection onEdit={(id) => { location.hash = id ? `editor/${id}` : 'editor'; }} onPlayCustom={(id) => { location.hash = `custom/${id}`; }} />
           : view?.kind === 'chapter' ? <ChapterView ch={CHAPTERS.find((c) => c.id === view.id)!} current={cur?.id} onPlay={play} />
-          : level ? <LevelView level={level} isCurrent={level.id === cur?.id} onPlay={play} onPick={pick} />
+          : level ? <LevelView level={level} isCurrent={level.id === cur?.id} onPlay={play} onPick={pick} onJunction={setJunction} />
           : <AllDone onSandbox={onSandbox} />}
       </section>
 
@@ -95,17 +105,61 @@ export function HomeScreen({ onPlay, onSandbox, lab }: { onPlay: (id: string) =>
         <button onClick={() => setView({ kind: 'custom' })}><Icon name="wrench" /> {t('custom.title')}</button>
         <button onClick={() => setPhoto(true)}><Icon name="save" /> {t('photo.open')}</button>
       </nav>
+      {junction && <Junction id={junction} onClose={() => setJunction(null)} onGo={(id) => { setJunction(null); play(id); }} />}
       {photo && <ChipPhoto onClose={() => setPhoto(false)} />}
     </main>
   );
 }
 
-function LevelView({ level, isCurrent, onPlay, onPick }: { level: AnyLevel; isCurrent: boolean; onPlay: (id: string) => void; onPick: (id: string) => void }) {
+/** A passed fork with its power still switched off: the first thing to settle. */
+function ForkView({ id, onJunction, onPick }: { id: string; onJunction: (id: string) => void; onPick: () => void }) {
+  const { t, L } = useT();
+  return (
+    <>
+      <p className="die-kicker">{t('fork.title')}</p>
+      <h1><span className="mission-id">{id}</span> {L(findLevel(id)!.title)}</h1>
+      <p className="mission-story">{L(FORKS[id].lead)}</p>
+      <button className="primary big" onClick={() => onJunction(id)} data-tour="home-start"><Icon name="bolt" size={18} /> {t('fork.go')}</button>
+      <button className="link" onClick={onPick}>{t('pick.instead')}</button>
+    </>
+  );
+}
+
+/** After a chapter: everything that is open, for the player to choose from. */
+function PickView({ onPlay, onPick, onJunction }: { onPlay: (id: string) => void; onPick: (id: string) => void; onJunction: (id: string) => void }) {
+  const { t, L } = useT();
+  const p = useProgress();
+  const open = openLevels(p.stars, p.unlockAll);
+  const forks = Object.keys(FORKS).filter((id) => forkPending(p.stars, id, p.unlockAll));
+  if (!open.length && !forks.length) return <><h1>{t('home.allDone')}</h1><p className="mission-story">{t('home.allDoneBody')}</p></>;
+  return (
+    <>
+      <h1>{t('pick.title')}</h1>
+      <p className="mission-story">{t('pick.lead')}</p>
+      {CHAPTERS.filter((c) => open.some((l) => l.chapter === c.id)).map((c) => (
+        <section key={c.id} className="pick-group">
+          <h2>{L(c.title)}</h2>
+          {open.filter((l) => l.chapter === c.id).map((l) => (
+            <button key={l.id} className="pick-card" onClick={() => onPlay(l.id)} onContextMenu={(e) => { e.preventDefault(); onPick(l.id); }}>
+              <span className="level-id">{l.id}</span><span><b>{L(l.title)}{l.skipTest && <span className="tag gold">{t('home.skipTest')}</span>}</b><small>{L(missionOf(l).goal)}</small></span><Icon name="arrowRight" size={15} />
+            </button>
+          ))}
+        </section>
+      ))}
+      {forks.length > 0 && <section className="pick-group"><h2>{t('pick.forks')}</h2>{forks.map((id) => (
+        <button key={id} className="pick-card fork" onClick={() => onJunction(id)}><span className="level-id">{id}</span><span><b>{L(findLevel(id)!.title)}</b><small>{t('pick.forkNote')}</small></span><Icon name="bolt" size={15} /></button>
+      ))}</section>}
+    </>
+  );
+}
+
+function LevelView({ level, isCurrent, onPlay, onPick, onJunction }: { level: AnyLevel; isCurrent: boolean; onPlay: (id: string) => void; onPick: (id: string) => void; onJunction: (id: string) => void }) {
   const { t, L } = useT();
   const p = useProgress();
   const ch = CHAPTERS.find((c) => c.id === level.chapter)!;
   const open = levelUnlocked(p.stars, level, p.unlockAll);
   const got = p.stars[level.id] ?? 0;
+  const held = open ? undefined : waitingFork(p.stars, level);
   const test = ch.levels.find((l) => l.skipTest);
   // other paths that are open besides the current mission
   const others = isCurrent && !p.unlockAll ? EVERY_LEVEL.filter((l) => l.id !== level.id && !l.skipTest && !passed(p.stars, l.id) && levelUnlocked(p.stars, l)).slice(0, 3) : [];
@@ -120,16 +174,20 @@ function LevelView({ level, isCurrent, onPlay, onPick }: { level: AnyLevel; isCu
       <p className="mission-story">{L(level.story)}</p>
       {open ? (
         <>
-          <p className="mission-goal"><strong>{t('brief.objective')}</strong>{L(level.objective)}</p>
+          <p className="mission-goal"><strong>{t('brief.objective')}</strong>{L(missionOf(level).goal)}</p>
           <button className="primary big" onClick={() => onPlay(level.id)} data-tour="home-start">
             {got > 0 || hasDraft(level.id) ? t('home.continue') : t('home.start')} <Icon name="arrowRight" size={18} />
           </button>
         </>
+      ) : held ? (
+        <div className="die-needs"><p><Icon name="bolt" size={14} /> {t('fork.held', { id: held.fork, title: L(findLevel(held.fork)!.title), when: L(FORKS[held.fork][held.side].when) })}</p>
+          <button className="primary" onClick={() => onJunction(held.fork)}>{t('fork.goTo', { id: held.fork })}</button></div>
       ) : (
         <div className="die-needs"><Icon name="lock" size={14} /> {t('home.needs')}
           {prereqs(level).filter((q) => !passed(p.stars, q.id)).map((q) => <button key={q.id} className="path-chip" onClick={() => onPick(q.id)}><span className="level-id">{q.id}</span> {L(q.title)}</button>)}
         </div>
       )}
+      {forkPending(p.stars, level.id, p.unlockAll) && <button onClick={() => onJunction(level.id)}><Icon name="bolt" size={14} /> {t('fork.other')}</button>}
       {isCurrent && test && test.id !== level.id && !p.unlockAll && (
         <button className="link" onClick={() => onPlay(test.id)}><Icon name="skip" size={14} /> {t('home.skipTo', { id: test.id })}</button>
       )}

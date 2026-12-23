@@ -54,17 +54,11 @@ const levels: LayoutLevel[] = [
   {
     id: '9-1', chapter: 9, mode: 'layout',
     title: L('寄生 RC：走線也有代價', 'Parasitic RC: wires are not free'),
-    story: L(
-      '電路圖上的線是理想導線，晶片上的線卻有電阻和電容。這個反相器的輸入、輸出接腳要拉到 100 µm 外——用哪一層金屬、畫多寬，速度會差很多。',
-      'Wires on a schematic are ideal; wires on silicon have resistance and capacitance. This inverter\'s input and output pins must sit 100 µm away — and the layer and width you route with change its speed a lot.',
-    ),
+    story: L('開關在最左邊，要叫醒的傢伙在最右邊，中間 200 µm。對訊號來說是長途。', 'The button is far left, the one to wake is far right, 200 µm apart. For a signal that\'s a road trip.'),
     objective: L('反相器的 in 接腳放在 x ≤ −100 µm、out 接腳放在 x ≥ 100 µm（負載 20 fF）。Post-layout 傳遞延遲 ≤ 100 ps。', 'Put the inverter\'s in pin at x ≤ −100 µm and its out pin at x ≥ 100 µm (20 fF load). Post-layout propagation delay ≤ 100 ps.'),
     concept: {
       title: L('Pre-sim vs. Post-sim', 'Pre-sim vs. post-sim'),
-      body: L(
-        '寄生抽取（PEX）把每段金屬變成電阻（R = 片電阻 × 長 / 寬）和對地、對鄰線的電容。li1 的片電阻約 12.8 Ω/□，met1 只有 0.125 Ω/□——長距離走線要用上層金屬。Post-sim 用抽取後的網表重新模擬，才是晶片真正的表現。',
-        'Parasitic extraction (PEX) turns every piece of metal into resistance (R = sheet resistance × length / width) and capacitance to ground and neighbours. li1 is about 12.8 Ω/□ while met1 is only 0.125 Ω/□ — long routes belong on upper metal. Post-layout simulation reruns the circuit with the extracted network: that is how the chip really behaves.',
-      ),
+      body: L('長途走金屬。li1 的電阻大約是 met1 的 100 倍。', 'Take metal for long trips. li1 has about 100 times the resistance of met1.'),
     },
     hints: [
       L('從第 7 章的反相器開始（教師模式可以載入），把 in、out 用長導線拉到指定位置，接腳標籤放在導線末端。', 'Start from your chapter-7 inverter (teacher mode can load it). Run long wires out to the required positions and put the pin labels at their ends.'),
@@ -90,17 +84,11 @@ const levels: LayoutLevel[] = [
   {
     id: '9-2', chapter: 9, mode: 'layout', skipTest: true,
     title: L('IR drop：細細的地線', 'IR drop: a thin ground wire'),
-    story: L(
-      '這顆大電晶體要吸好幾 mA，但地線接腳在 40 µm 外。電流流過細長金屬線會產生壓降，源極電壓被抬高——等於自動加了一顆源極退化電阻。',
-      'This big transistor sinks several mA, but its ground pin is 40 µm away. Current through a long, thin wire drops voltage and lifts the source — an unintended source-degeneration resistor.',
-    ),
+    story: L('這顆電晶體一口氣要喝好幾 mA，你卻只給它一根吸管。', 'This transistor gulps several mA, and you gave it a straw.'),
     objective: L('NMOS（10 個 finger，總 W = 20 µm、L = 0.5 µm），gnd 接腳放在 x ≤ −35 µm。Post-sim 的汲極電流要達到 pre-sim 的 97% 以上。', 'An NMOS (10 fingers, total W = 20 µm, L = 0.5 µm) with its gnd pin at x ≤ −35 µm. The post-layout drain current must reach at least 97% of the pre-layout value.'),
     concept: {
       title: L('IR drop 與電遷移', 'IR drop and electromigration'),
-      body: L(
-        'Id 流過地線電阻 R 會把源極抬高 Id·R，有效 Vgs 下降，電流變成約 Id / (1 + gm·R)。加寬金屬（R 與寬度成反比）、多放接觸窗並聯、把大電流路徑縮短，都能降低 IR drop；同時也降低電流密度，避免電遷移把金屬「吹斷」。',
-        'Id through a ground resistance R lifts the source by Id·R, lowering the effective Vgs; the current becomes about Id / (1 + gm·R). Wider metal (R falls with width), parallel contacts and short high-current paths all cut IR drop — and lower the current density, which keeps electromigration from blowing the wire apart.',
-      ),
+      body: L('線寬加倍，電阻減半，路上掉的電壓也減半。', 'Double the width: half the resistance, half the voltage lost on the way.'),
     },
     hints: [
       L('用 NMOS PCell，W = 20 µm、L = 0.5 µm、nf = 10（或放 10 顆 2 µm 的單元並聯）。', 'Use an NMOS PCell with W = 20 µm, L = 0.5 µm, nf = 10 (or ten 2 µm units in parallel).'),
@@ -128,9 +116,6 @@ const levels: LayoutLevel[] = [
 export const ch9: Chapter = {
   id: 9,
   title: L('第 9 章：Post-layout 模擬', 'Chapter 9: Post-layout simulation'),
-  intro: L(
-    '把 layout 裡的寄生電阻和電容抽出來，再模擬一次——這才是晶片真正的樣子。你會看到 pre-sim 和 post-sim 的差距，並學會修正它。',
-    'Extract the parasitic resistance and capacitance of your layout and simulate again — that is what the chip will really do. See the gap between pre- and post-layout simulation, and learn to close it.',
-  ),
+  intro: L('線會拖慢訊號，也會吃掉電壓。圖上沒說，現在告訴你。', 'Wires slow signals down and eat voltage. The schematic never mentioned it.'),
   levels,
 };

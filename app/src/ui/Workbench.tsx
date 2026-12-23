@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { nextLevel, useProgress, newlyUnlocked } from '../game/progress';
+import { passed, useProgress, newlyUnlocked } from '../game/progress';
 import { useSession } from '../game/session';
 import { useT } from '../i18n';
 import { sfx } from '../game/sfx';
@@ -20,7 +20,7 @@ import { SuccessModal } from './SuccessModal';
 import { assisted } from '../levels/demo';
 import type { AnyLevel } from '../levels/types';
 import { IntroCards, hasIntro, introSeen } from './IntroCards';
-import { NextLevelButton } from './NextLevelButton';
+import { usePass } from './usePass';
 import { forgetLevel } from '../game/backup';
 import { useTour } from '../game/tours';
 import { Calculator } from './Calculator';
@@ -45,13 +45,13 @@ function loadDraft(id: string): Schematic | null {
   try { const s = localStorage.getItem(draftKey(id)); return s ? JSON.parse(s) : null; } catch { return null; }
 }
 
-export function Workbench({ level, onExit, onGoto }: { level: Level | null; onExit: () => void; onGoto: (id: string) => void }) {
+export function Workbench({ level, onExit, onGoto, onMap }: { level: Level | null; onExit: () => void; onGoto: (id: string) => void; onMap: () => void }) {
   const { t } = useT();
   const ed = useEditor();
   const session = useSession();
   const progress = useProgress();
   const [setup, setSetup] = useState<SandboxSetup>(defaultSetup);
-  const [success, setSuccess] = useState<number | null>(null);
+  const pass = usePass(level, onGoto, onMap);
   const [intro, setIntro] = useState(false);
   const docKey = level ? level.id : 'sandbox';
   const lastRun = useRef(-1);
@@ -64,7 +64,6 @@ export function Workbench({ level, onExit, onGoto }: { level: Level | null; onEx
     const draft = loadDraft(docKey);
     ed.load(draft ?? (level ? level.start : emptySchematic()), level ? level.palette : null);
     session.reset((level?.plots ?? []).map((p) => ({ analysis: p.analysis, node: p.node, show: p.show })));
-    setSuccess(null);
     setIntro(!!level && hasIntro(level.id) && !introSeen(level.id));
     lastRun.current = useEditor.getState().version; // live mode waits for the first edit
     visit.current = { t0: Date.now(), sims: 0, fails: 0 };
@@ -76,7 +75,7 @@ export function Workbench({ level, onExit, onGoto }: { level: Level | null; onEx
   const offerTour = useTour((s) => s.offer), task = useTour((s) => s.task);
   const scene = useOhm((s) => s.queue.length > 0);
   useEffect(() => {
-    if (!level || intro || scene) return;
+    if (!level || level.guide || intro || scene) return; // tool tutorials have their own coach
     const id = setTimeout(() => useTour.getState().offerCourse('bench'), 900);
     return () => clearTimeout(id);
   }, [level, intro, scene]);
@@ -116,13 +115,15 @@ export function Workbench({ level, onExit, onGoto }: { level: Level | null; onEx
     if (fx && !(s.score && s.score.stars > 0)) void playFx(fx);
     if (level && s.status === 'done' && s.score && s.score.stars === 0) visit.current.fails++;
     // first run that did not pass (a pass opens the success window instead): explain the results
-    if (level && (s.status === 'done' || s.status === 'error') && !(s.score && s.score.stars > 0)) setTimeout(() => offerTour('results'), 300);
+    if (level && (s.status === 'done' || s.status === 'error') && !level.guide && !(s.score && s.score.stars > 0)) setTimeout(() => offerTour('results'), 300);
     if (!level && s.status === 'done' && !s.probes.length) {
       // sandbox: probe every labelled net by default
       const kind = analyses.find((a) => a.kind !== 'op' && a.kind !== 'noise')?.kind;
       if (kind) for (const l of ed.sch.labels) s.addProbe({ analysis: kind, node: l.name.toLowerCase(), show: kind === 'ac' ? 'db' : 'v' });
     }
     if (level && s.status === 'done' && s.score && s.score.stars === 0 && !useView.getState().live) sfx.fail();
+    const route = level && s.status === 'done' && s.result && !(s.score && s.score.stars > 0) && passed(useProgress.getState().stars, level.id) ? pass.steer(s.result) : undefined;
+    if (route) pass.tellRoute(route);
     if (level && s.score && s.score.stars > 0) {
       const starsBefore = useProgress.getState().stars;
       const before = starsBefore[level.id] ?? 0;
@@ -133,16 +134,19 @@ export function Workbench({ level, onExit, onGoto }: { level: Level | null; onEx
       const par = parParts(level);
       const rec: Rec = { parts: playerPartCount(level, ed.sch), power: s.result ? supplyPower(s.result) : undefined, time: (Date.now() - visit.current.t0) / 1000, sims: visit.current.sims };
       const { improved, prev } = useRecords.getState().submit(level.id, rec);
+      const steered = s.result ? pass.steer(s.result) : undefined;
       // in live mode only interrupt the player for a new best, not on every tweak
       const show = !useView.getState().live || s.score.stars > before;
+      const report = s.score.stars >= maxStars(level) && before < maxStars(level);
       const achv = trackPass({
         levelId: level.id, earned: s.score.stars, max: maxStars(level), before, stars: useProgress.getState().stars,
         sims: visit.current.sims, fails: visit.current.fails, seconds: rec.time, live: useView.getState().live, assisted: assisted.has(level.id),
         swept: level.specs.some((sp) => sp.over === 'pvt' || sp.over === 'mc'), parts: rec.parts, par, improved: improved.length > 0,
-      }, show);
-      setDesign({ rec, prev, improved, par, achv, opened });
+      }, report);
+      // achievements of earlier passes this visit wait for the report page too
+      setDesign((d) => ({ rec, prev: d?.prev ?? prev, improved: [...new Set([...(d?.improved ?? []), ...improved])], par, achv: [...(d?.achv ?? []), ...achv], opened }));
       if (show && fx) await playFx(fx);
-      if (show && here.current === level.id) setSuccess(s.score.stars);
+      if (here.current === level.id) pass.award(s.score.stars, before, opened, { quiet: !show, route: steered });
     }
   };
 
@@ -151,22 +155,20 @@ export function Workbench({ level, onExit, onGoto }: { level: Level | null; onEx
   const runRef = useRef(run);
   runRef.current = run;
   useEffect(() => {
-    if (!live || ed.version === lastRun.current || success !== null || intro) return;
+    if (!live || ed.version === lastRun.current || pass.busy || intro) return;
     const id = setTimeout(() => {
       if (useSession.getState().status !== 'running') void runRef.current();
     }, 650);
     return () => clearTimeout(id);
-  }, [live, ed.version, session.status, success, intro]);
+  }, [live, ed.version, session.status, pass.busy, intro]);
 
   const restart = () => {
     if (!confirm(t(level ? 'wb.redoConfirm' : 'wb.restartConfirm'))) return;
     if (level) forgetLevel(level.id); else try { localStorage.removeItem(draftKey(docKey)); } catch { /* ignore */ }
     ed.load(level ? level.start : emptySchematic(), level ? level.palette : null);
     session.reset((level?.plots ?? []).map((p) => ({ ...p })));
-    if (level) { setIntro(hasIntro(level.id)); setRedo((n) => n + 1); assisted.delete(level.id); visit.current = { t0: Date.now(), sims: 0, fails: 0 }; }
+    if (level) { setIntro(hasIntro(level.id)); setRedo((n) => n + 1); assisted.delete(level.id); visit.current = { t0: Date.now(), sims: 0, fails: 0 }; pass.reset(); setDesign(undefined); }
   };
-
-  const next = level ? nextLevel(level, progress.stars, progress.unlockAll) : undefined;
 
   return (
     <div className="workbench">
@@ -176,7 +178,7 @@ export function Workbench({ level, onExit, onGoto }: { level: Level | null; onEx
         <button className="link" data-tour="redo" onClick={restart}>{t(level ? 'wb.redo' : 'wb.restart')}</button>
       </div>
       <div className="wb-main">
-        {level ? <BriefPanel key={`${level.id}-${redo}`} level={level} best={progress.stars[level.id] ?? 0} onIntro={hasIntro(level.id) ? () => setIntro(true) : undefined} paused={intro || success !== null} /> : <SandboxPanel setup={setup} onChange={setSetup} />}
+        {level ? <BriefPanel key={`${level.id}-${redo}`} level={level} best={progress.stars[level.id] ?? 0} onIntro={hasIntro(level.id) ? () => setIntro(true) : undefined} paused={intro || pass.busy} /> : <SandboxPanel setup={setup} onChange={setSetup} />}
         <div className="wb-center">
           <div className="canvas-wrap" data-tour="canvas"><SchematicCanvas onRun={run} /><SelectionHint /><FormulaDock levelId={level?.id} /><div id="hint-slot" />{level && fxOn && DARK_LEVELS.includes(level.id) && <Blackout levelId={level.id} />}</div>
           <StatusBar />
@@ -184,16 +186,13 @@ export function Workbench({ level, onExit, onGoto }: { level: Level | null; onEx
         </div>
         <PartsPanel />
       </div>
-      {level && next && (progress.stars[level.id] ?? 0) > 0 && success === null && <NextLevelButton onClick={() => onGoto(next.id)} />}
+      {pass.layer}
       {level && intro && <IntroCards level={level} onClose={() => setIntro(false)} />}
       <LabFxLayer />
       <Calculator levelId={level?.id} schematic />
       <PropertyDialog />
       <LabelPrompt />
-      {level && success !== null && (
-        <SuccessModal level={level} stars={success} hasNext={!!next} design={design}
-          onStay={() => setSuccess(null)} onNext={() => { setSuccess(null); if (next) onGoto(next.id); }} onGo={(id) => { setSuccess(null); onGoto(id); }} />
-      )}
+      {level && pass.success !== null && <SuccessModal level={level} stars={pass.success} next={pass.next} design={design} opened={pass.opened} onStay={pass.stay} onGo={pass.go} />}
     </div>
   );
 }

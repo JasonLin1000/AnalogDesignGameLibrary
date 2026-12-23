@@ -6,22 +6,16 @@ const src = (params: Record<string, string>) => [P('V', 'V1', 0, 0, params), P('
 export const ch1: Chapter = {
   id: 1,
   title: L('第 1 章：電路定律與被動元件', 'Chapter 1: Circuit laws & passives'),
-  intro: L(
-    '分壓、充放電、濾波器——這些是所有類比電路的地基。你會第一次看到暫態波形與 Bode 圖。',
-    'Dividers, charging and filters are the foundation of every analog circuit. You will see your first transient waveform and Bode plot.',
-  ),
+  intro: L('留下說話聲，丟掉雜音。順便讓開機別再「啪」一聲。', 'Keep the voice, bin the noise. And stop that pop at power-on.'),
   levels: [
     {
       id: '1-1', chapter: 1,
       title: L('分壓器', 'Voltage divider'),
-      story: L(
-        '晶片裡的電壓不一定剛好是你要的。兩顆電阻就能「切」出任何比例的電壓。但小心——電流會一直流，那就是功耗！',
-        'The supply is rarely the exact voltage you need. Two resistors can "slice" any fraction of it. But careful — current keeps flowing, and that is power!',
-      ),
+      story: L('放大器想站在 1.2 V 的地方，電源卻是 3.3 V。切一刀給它。', 'The amplifier wants to sit at 1.2 V. The supply is 3.3 V. Cut it a slice.'),
       objective: L('從 3.3 V 產生 1.2 V（±0.01 V）接到 out。', 'Generate 1.2 V (±0.01 V) at out from 3.3 V.'),
       concept: {
         title: L('分壓公式', 'Divider formula'),
-        body: L('Vout = Vin × R2 / (R1 + R2)。比例決定電壓，總電阻決定電流：R 放大 10 倍，功耗就降 10 倍。', 'Vout = Vin × R2 / (R1 + R2). The ratio sets the voltage; the total resistance sets the current — 10× larger R means 10× less power.'),
+        body: L('切在哪裡只看兩顆的比例：Vout = Vin × R2 ÷ (R1 + R2)。一起放大，電壓不變，還更省電。', 'Only the ratio decides where you cut: Vout = Vin × R2 ÷ (R1 + R2). Scale both up and you save power for free.'),
       },
       hints: [
         L('分壓：兩顆電阻串在 3.3 V 和地之間，中間那一點就是 out。', 'A divider: two resistors in series from 3.3 V to ground; the point between them is out.'),
@@ -44,14 +38,11 @@ export const ch1: Chapter = {
     {
       id: '1-2', chapter: 1,
       title: L('RC 充電', 'RC charging'),
-      story: L(
-        '電容像一個水桶，電阻像水管。水桶不會瞬間裝滿——這段時間就是類比電路「速度」的來源。',
-        'A capacitor is a bucket and a resistor is a pipe. The bucket never fills instantly — that delay is where analog "speed" comes from.',
-      ),
+      story: L('助聽器一開機就「啪」一聲，客戶嚇到撞上桌子。讓聲音晚一點再進來。', 'The hearing aid goes POP at power-on. The client jumped into a table. Let the sound in a little later.'),
       objective: L('輸入在 t = 0 跳到 1 V。讓 out 在 1 ms（±5%）時到達 63.2%。', 'The input steps to 1 V at t = 0. Make out reach 63.2% at 1 ms (±5%).'),
       concept: {
         title: L('時間常數 τ = RC', 'Time constant τ = RC'),
-        body: L('Vout(t) = Vin(1 − e^(−t/RC))。t = τ 時到達 63.2%，約 5τ 後視為充飽。1 kΩ × 1 µF = 1 ms。', 'Vout(t) = Vin(1 − e^(−t/RC)). At t = τ it reaches 63.2%; after ~5τ it is considered full. 1 kΩ × 1 µF = 1 ms.'),
+        body: L('電容要時間裝。R × C 就是裝到 63% 的時間。', 'A capacitor takes time to fill. R × C is how long it takes to reach 63 %.'),
       },
       hints: [
         L('電阻從 vin 接到 out，電容從 out 接到地。', 'Resistor from vin to out, capacitor from out to ground.'),
@@ -75,14 +66,11 @@ export const ch1: Chapter = {
     {
       id: '1-3', chapter: 1,
       title: L('低通濾波器', 'Low-pass filter'),
-      story: L(
-        '同一個 RC 電路，換個角度看：它讓低頻通過、擋住高頻。這是你的第一張 Bode 圖！',
-        'Same RC circuit, different view: it passes low frequencies and blocks high ones. This is your first Bode plot!',
-      ),
+      story: L('報告上說有嘶嘶聲，像有人在遠方煎蛋。我是沒聽到啦。', 'The report says there is a hiss, like someone frying an egg far away. I can\'t say I hear it.'),
       objective: L('設計低通濾波器，−3 dB 頻率為 10 kHz（±5%）。', 'Design a low-pass filter with a −3 dB frequency of 10 kHz (±5%).'),
       concept: {
         title: L('截止頻率', 'Cutoff frequency'),
-        body: L('f₋₃dB = 1 / (2πRC)。過了截止頻率，一階濾波器每十倍頻衰減 20 dB；兩階串接可以衰減 40 dB，但截止頻率會被拉低，要重新調整。', 'f₋₃dB = 1 / (2πRC). Above it a first-order filter falls 20 dB per decade; two cascaded stages fall 40 dB/decade, but the cutoff shifts down and needs retuning.'),
+        body: L('慢慢變的訊號，電容跟得上；變太快就跟丟了。分界在 f = 1 ÷ (2πRC)。', 'The capacitor keeps up with slow signals and loses the fast ones. The border is f = 1 ÷ (2πRC).'),
       },
       hints: [
         L('低通：電阻從輸入串到 out，電容從 out 接地。高頻會被電容「短路」到地。', 'Low-pass: resistor from the input to out, capacitor from out to ground. High frequencies get shorted to ground by the capacitor.'),
@@ -105,14 +93,11 @@ export const ch1: Chapter = {
     {
       id: '1-4', chapter: 1, skipTest: true,
       title: L('帶通濾波器', 'Band-pass filter'),
-      story: L(
-        '期末考！客戶要一個只讓 1 kHz 附近通過的濾波器：低頻的電源雜訊和高頻的干擾都要擋掉。',
-        'Final exam! A customer wants a filter that only passes signals around 1 kHz, blocking low-frequency hum and high-frequency interference.',
-      ),
+      story: L('客戶戴著助聽器去吃麵，只聽到馬路和抽油煙機。他想聽的是老闆叫號。', 'The client wore it to a noodle shop and heard traffic and the kitchen fan. They wanted to hear their number called.'),
       objective: L('1 kHz 增益 ≥ −6 dB，50 Hz 與 20 kHz 增益都 ≤ −20 dB。', 'Gain ≥ −6 dB at 1 kHz, and ≤ −20 dB at both 50 Hz and 20 kHz.'),
       concept: {
         title: L('高通 + 低通 = 帶通', 'High-pass + low-pass = band-pass'),
-        body: L('串聯電容、並聯電阻是高通；串聯電阻、並聯電容是低通。把兩者串起來，並讓後級阻抗遠大於前級，就得到帶通。', 'Series C + shunt R is a high-pass; series R + shunt C is a low-pass. Cascade them, with the second stage at much higher impedance, to get a band-pass.'),
+        body: L('一個擋低音，一個擋高音，接起來就只剩中間。', 'One blocks the lows, one blocks the highs. Chain them and only the middle is left.'),
       },
       hints: [
         L('帶通 = 先一個高通（擋掉 50 Hz）再一個低通（擋掉 20 kHz）。', 'Band-pass = a high-pass (to block 50 Hz) followed by a low-pass (to block 20 kHz).'),

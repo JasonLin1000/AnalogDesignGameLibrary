@@ -103,17 +103,17 @@ export function PlumberGame() {
     setFlowing(true);
     const j = judge(I, r.I, PLUMBER_TOL);
     g.result(j === 'ok', j === 'ok'
-      ? L(`水車剛好轉起來了：I = ${fmt(I, 'A')}。`, `The wheel turns just right: I = ${fmt(I, 'A')}.`)
+      ? L(`剛剛好。${fmt(I, 'A')}。`, `Just right. ${fmt(I, 'A')}.`)
       : j === 'low'
-        ? L(`水流太小（${fmt(I, 'A')}），水車轉不動。把水塔加高（電壓變大），或把水管加粗（電阻變小）。`, `Too little flow (${fmt(I, 'A')}); the wheel won't turn. Raise the tower (more voltage) or widen the pipe (less resistance).`)
-        : L(`水流太大（${fmt(I, 'A')}），水車轉太快會壞掉！把水塔降低，或把水管變細（電阻變大）。`, `Too much flow (${fmt(I, 'A')}); the wheel spins too fast and breaks! Lower the tower or narrow the pipe (more resistance).`));
+        ? L(`${fmt(I, 'A')}，推不動。水塔加高，或水管加粗。`, `${fmt(I, 'A')}. It won't budge. Raise the tower or widen the pipe.`)
+        : L(`${fmt(I, 'A')}，水車要飛走了。水塔降低，或水管變細。`, `${fmt(I, 'A')}. The wheel is about to fly off. Lower the tower or narrow the pipe.`));
   };
   // speed gauge: log scale, 0.1 mA .. 100 mA
   const gx = (i: number) => 20 + Math.max(0, Math.min(1, (Math.log10(i) + 4) / 3)) * 320;
   const spin = flowing && I > 0 ? Math.max(0.15, Math.min(4, 0.006 / I)) : 0;
   return (
     <GameShell id="plumber" title={L('水管工', 'The plumber')} round={g.round} rounds={PLUMBER_ROUNDS.length} feedback={g.feedback} won={g.won} onAgain={g.again} onNext={g.next}
-      goal={L(`讓水車轉到剛好的速度：電流 ${fmt(r.I, 'A')}（±10%）。`, `Turn the water wheel at just the right speed: a current of ${fmt(r.I, 'A')} (±10 %).`)}>
+      goal={L(`流量 ${fmt(r.I, 'A')}（±10%）`, `A flow of ${fmt(r.I, 'A')} (±10 %)`)}>
       <svg viewBox="0 0 360 170" className="ex-svg" role="img" aria-label={tr(L('水塔、水管和水車', 'A water tower, a pipe and a water wheel'))}>
         <rect x={20} y={14} width={60} height={104} className="ex-tank" />
         <rect x={21} y={118 - level} width={58} height={level - 1} className="ex-water" />
@@ -133,8 +133,8 @@ export function PlumberGame() {
         <text x={20} y={166} className="bx-tick">0.1 mA</text><text x={340} y={166} className="bx-tick" textAnchor="end">100 mA</text>
       </svg>
       <div className="bx-controls">
-        <Pick label={tr(L('水塔高度（電壓）', 'Tower height (voltage)'))} values={VOLTS} i={vi} set={(i) => { setVi(i); setFlowing(false); g.clear(); }} unit="V" locked={r.fixV !== undefined} />
-        <Pick label={tr(L('水管粗細（電阻）', 'Pipe width (resistance)'))} values={E_VALUES} i={ri} set={(i) => { setRi(i); setFlowing(false); g.clear(); }} unit="Ω" locked={r.fixR !== undefined} />
+        <Pick label={tr(L('水塔高度，也就是電壓', 'Tower height, the voltage'))} values={VOLTS} i={vi} set={(i) => { setVi(i); setFlowing(false); g.clear(); }} unit="V" locked={r.fixV !== undefined} />
+        <Pick label={tr(L('水管多細，也就是電阻', 'How thin the pipe is, the resistance'))} values={E_VALUES} i={ri} set={(i) => { setRi(i); setFlowing(false); g.clear(); }} unit="Ω" locked={r.fixR !== undefined} />
       </div>
       {!g.feedback?.ok && <button className="primary mg-go" onClick={go}>{tr(L('放水！', 'Open the valve!'))}</button>}
     </GameShell>
@@ -157,14 +157,14 @@ export function CakeGame() {
     setCut(true);
     const j = judge(out, want, CAKE_TOL);
     g.result(j === 'ok', j === 'ok'
-      ? L(`切得剛剛好：out = ${out.toFixed(2)} V。`, `A perfect slice: out = ${out.toFixed(2)} V.`)
+      ? L(`${out.toFixed(2)} V。漂亮的一刀。`, `${out.toFixed(2)} V. A beautiful cut.`)
       : j === 'low'
-        ? L(`切太低了（${out.toFixed(2)} V）。下面那塊（R₂）要大一點，或上面那塊（R₁）小一點。`, `Cut too low (${out.toFixed(2)} V). Make the bottom piece (R₂) bigger or the top piece (R₁) smaller.`)
-        : L(`切太高了（${out.toFixed(2)} V）。上面那塊（R₁）要大一點，或下面那塊（R₂）小一點。`, `Cut too high (${out.toFixed(2)} V). Make the top piece (R₁) bigger or the bottom piece (R₂) smaller.`));
+        ? L(`${out.toFixed(2)} V，太低。下面那塊加大。`, `${out.toFixed(2)} V, too low. Make the bottom piece bigger.`)
+        : L(`${out.toFixed(2)} V，太高。上面那塊加大。`, `${out.toFixed(2)} V, too high. Make the top piece bigger.`));
   };
   return (
     <GameShell id="cake" title={L('分蛋糕', 'Cut the cake')} round={g.round} rounds={CAKE_ROUNDS.length} feedback={g.feedback} won={g.won} onAgain={g.again} onNext={g.next}
-      goal={L(`3 V 的蛋糕，要切出剛好 ${want} V 的那一塊（±3%）。兩顆電阻的比例決定刀子落在哪裡。`, `From a 3 V cake, cut a slice of exactly ${want} V (±3 %). The ratio of the two resistors decides where the knife lands.`)}>
+      goal={L(`3 V 的蛋糕，切出 ${want} V（±3%）`, `Cut ${want} V from a 3 V cake (±3 %)`)}>
       <svg viewBox="0 0 360 160" className="ex-svg" role="img" aria-label={tr(L('被兩顆電阻切開的蛋糕', 'A cake cut by two resistors'))}>
         <rect x={60} y={top} width={120} height={y(out) - top} className="mg-cake-top" />
         <rect x={60} y={y(out)} width={120} height={top + H - y(out)} className="mg-cake-bottom" />
@@ -204,10 +204,10 @@ export function TowerGame() {
     const ok = f >= TOWER_WINDOW[0] && f <= TOWER_WINDOW[1];
     const pct = Math.round(f * 100);
     g.result(ok, ok
-      ? L(`鈴響時剛好裝到 ${pct}%！R × C = ${fmt(R * C, 's')}，就是鈴響的時間。`, `${pct} % full when the bell rang! R × C = ${fmt(R * C, 's')}, exactly the bell time.`)
+      ? L(`${pct}%！R × C = ${fmt(R * C, 's')}，就是鈴響的時間。`, `${pct} %! R × C = ${fmt(R * C, 's')}, the moment the bell rang.`)
       : f < TOWER_WINDOW[0]
-        ? L(`鈴響時只裝到 ${pct}%，太慢了。水龍頭開大一點（R 變小），或換小一點的水塔（C 變小）。`, `Only ${pct} % full at the bell: too slow. Open the tap (smaller R) or use a smaller tank (smaller C).`)
-        : L(`鈴響前就裝到 ${pct}%，太快了。水龍頭關小一點（R 變大），或換大一點的水塔（C 變大）。`, `Already ${pct} % full at the bell: too fast. Close the tap a bit (bigger R) or use a bigger tank (bigger C).`));
+        ? L(`才 ${pct}%，太慢。水龍頭開大，或水塔換小。`, `Only ${pct} %. Too slow. Open the tap or use a smaller tank.`)
+        : L(`${pct}%，太快。水龍頭關小，或水塔換大。`, `${pct} %. Too fast. Close the tap a bit or use a bigger tank.`));
   };
   const go = () => {
     g.clear();
@@ -227,7 +227,7 @@ export function TowerGame() {
   const lvl = 100 * fill;
   return (
     <GameShell id="tower" title={L('裝水塔', 'Fill the tower')} round={g.round} rounds={TOWER_ROUNDS.length} feedback={g.feedback} won={g.won} onAgain={g.again} onNext={g.next}
-      goal={L(`鈴會在 ${fmt(T, 's')} 響。調整水龍頭（R）和水塔大小（C），讓鈴響時水塔剛好裝到 63%（綠色區）。`, `The bell rings at ${fmt(T, 's')}. Tune the tap (R) and the tank size (C) so the tank is just 63 % full when it rings (the green band).`)}>
+      goal={L(`${fmt(T, 's')} 時鈴響，水位要停在綠色區`, `Bell at ${fmt(T, 's')}: the water must be in the green`)}>
       <svg viewBox="0 0 360 150" className="ex-svg" role="img" aria-label={tr(L('水龍頭和正在裝水的水塔', 'A tap filling a water tower'))}>
         <rect x={40} y={20} width={24} height={10} className="ex-pipe" />
         <rect x={60} y={24} width={Math.max(2, 14 - ri * 0.6)} height={running ? 26 : 0} className="ex-water" />
@@ -242,8 +242,8 @@ export function TowerGame() {
       </svg>
       <div className="bx-readout"><span>R × C = <b>{fmt(R * C, 's')}</b></span></div>
       <div className="bx-controls">
-        <Pick label={tr(L('水龍頭（R：越大水越小）', 'Tap (R: bigger = less flow)'))} values={E_VALUES} i={ri} set={(i) => { setRi(i); setT(null); g.clear(); }} unit="Ω" />
-        <Pick label={tr(L('水塔大小（C）', 'Tank size (C)'))} values={C_VALUES} i={ci} set={(i) => { setCi(i); setT(null); g.clear(); }} unit="F" />
+        <Pick label={tr(L('水龍頭多緊 R', 'How tight the tap is, R'))} values={E_VALUES} i={ri} set={(i) => { setRi(i); setT(null); g.clear(); }} unit="Ω" />
+        <Pick label={tr(L('水塔多大 C', 'Tank size C'))} values={C_VALUES} i={ci} set={(i) => { setCi(i); setT(null); g.clear(); }} unit="F" />
       </div>
       {!g.feedback?.ok && <button className="primary mg-go" disabled={running} onClick={go}>{tr(L('打開水龍頭！', 'Open the tap!'))}</button>}
     </GameShell>

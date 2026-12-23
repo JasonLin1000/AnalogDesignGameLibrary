@@ -23,12 +23,13 @@ import { BasicsPage } from './ui/BasicsPage';
 import { GlossaryTip } from './ui/Glossary';
 
 type Route =
-  | { page: 'home'; lab?: boolean } | { page: 'level'; id: string } | { page: 'sandbox' } | { page: 'codex' }
+  | { page: 'home'; lab?: boolean; pick?: boolean } | { page: 'level'; id: string } | { page: 'sandbox' } | { page: 'codex' }
   | { page: 'editor'; id?: string } | { page: 'custom'; id: string } | { page: 'settings' } | { page: 'achv' } | { page: 'returns' } | { page: 'basics'; lesson?: string };
 
 function parseHash(): Route {
   const h = location.hash.replace(/^#\/?/, '');
   if (h === 'chip') return { page: 'home', lab: true };
+  if (h === 'pick') return { page: 'home', pick: true };
   if (h === 'sandbox') return { page: 'sandbox' };
   if (h === 'codex') return { page: 'codex' };
   if (h === 'returns') return { page: 'returns' };
@@ -79,21 +80,21 @@ export function App() {
           <button className={route.page === 'achv' ? 'active' : ''} onClick={() => go('achievements')} data-tour="nav-achv"><Icon name="trophy" /> {t('nav.achv')}</button>
           <button className={route.page === 'settings' ? 'active' : ''} onClick={() => go('settings')} data-tour="nav-settings"><Icon name="gear" /> {t('nav.settings')}</button>
           <button className="theme-btn" onClick={theme.toggle} title={t(theme.theme === 'light' ? 'theme.toDark' : 'theme.toLight')} aria-label={t(theme.theme === 'light' ? 'theme.toDark' : 'theme.toLight')}><Icon name={theme.theme === 'light' ? 'moon' : 'sun'} size={17} /></button>
-          {pageTour && <TourButton tour={pageTour} />}
+          {pageTour && <TourButton tour={pageTour} coach={!!routeLevel?.guide} />}
         </nav>
       </header>
-      {route.page === 'home' && <HomeScreen key={String(!!route.lab)} lab={route.lab} onPlay={(id) => go(`level/${id}`)} onSandbox={() => go('sandbox')} />}
+      {route.page === 'home' && <HomeScreen key={`${!!route.lab}${!!route.pick}`} lab={route.lab} pick={route.pick} onPlay={(id) => go(`level/${id}`)} onSandbox={() => go('sandbox')} />}
       {route.page === 'level' && (() => {
         const lv = findLevel(route.id)!;
         return isLayoutLevel(lv)
-          ? <LayoutWorkbench level={lv} onExit={() => go('')} onGoto={(id) => go(`level/${id}`)} />
-          : <Workbench level={lv as Level} onExit={() => go('')} onGoto={(id) => go(`level/${id}`)} />;
+          ? <LayoutWorkbench level={lv} onExit={() => go('')} onGoto={(id) => go(`level/${id}`)} onMap={() => go('pick')} />
+          : <Workbench level={lv as Level} onExit={() => go('')} onGoto={(id) => go(`level/${id}`)} onMap={() => go('pick')} />;
       })()}
-      {route.page === 'sandbox' && <Workbench level={null} onExit={() => go('')} onGoto={(id) => go(`level/${id}`)} />}
+      {route.page === 'sandbox' && <Workbench level={null} onExit={() => go('')} onGoto={(id) => go(`level/${id}`)} onMap={() => go('pick')} />}
       {route.page === 'codex' && <CodexPage onPlay={(id) => go(`level/${id}`)} />}
       {route.page === 'editor' && <LevelEditor editId={route.id} onPlay={(id) => go(`custom/${id}`)} onExit={() => go('')} />}
       {route.page === 'custom' && (customLevel
-        ? <Workbench level={customLevel} onExit={() => go('')} onGoto={() => go('')} />
+        ? <Workbench level={customLevel} onExit={() => go('')} onGoto={() => go('')} onMap={() => go('')} />
         : <main className="home"><p className="empty">{t('custom.missing')}</p></main>)}
       {route.page === 'settings' && <SettingsPage onStory={() => setStory(true)} />}
       {route.page === 'returns' && <ReturnsPage />}

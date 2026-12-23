@@ -4,37 +4,32 @@ import type { Chapter } from './types';
 export const ch0: Chapter = {
   id: 0,
   title: L('第 0 章：電是什麼', 'Chapter 0: What is electricity?'),
-  intro: L(
-    '電壓像水壓，電流像水流，電阻像水管的窄處。這一章先認識工具，再用最簡單的電路，讓你親手感受歐姆定律。',
-    'Voltage is like water pressure, current like water flow, and resistance like a narrow pipe. In this chapter you first learn the tools, then feel Ohm\'s law with your own hands.',
-  ),
+  intro: L('先讓電流進來，再把一顆小燈點亮。', 'Let some current in, then light one small lamp.'),
   levels: [
     {
       id: '0-0', chapter: 0,
       title: L('工具教學：電路圖編輯器', 'Tool tutorial: the schematic editor'),
-      story: L(
-        '歡迎來到實驗室！我是你的導師歐姆。開始設計之前，先花兩分鐘認識工具。跟著清單一步一步做，每完成一步就會自動打勾。',
-        'Welcome to the lab! I\'m Ohm, your mentor. Before designing anything, spend two minutes learning the tools. Follow the checklist; each step ticks itself when you do it.',
-      ),
+      story: L('新來的？電烙鐵不用帶，這裡全用滑鼠。跟著清單接一次，兩分鐘。', 'New here? Leave the soldering iron, we use a mouse. Follow the list once. Two minutes.'),
       objective: L('照著清單把一顆 1 kΩ 電阻接在 1 V 電源和地之間，然後執行模擬。', 'Follow the checklist: connect a 1 kΩ resistor between the 1 V source and ground, then simulate.'),
       concept: {
         title: L('電路圖編輯器', 'The schematic editor'),
-        body: L(
-          '放元件（元件庫）、旋轉（R）、拉線（W）、改參數（雙擊或 Q）、刪除（Del）、復原（Ctrl+Z）、拖曳空白處平移、滾輪縮放、模擬（Ctrl+Enter）。腳位碰在一起或用線連起來，就是同一個節點。',
-          'Place parts (parts panel), rotate (R), wire (W), edit parameters (double-click or Q), delete (Del), undo (Ctrl+Z), drag empty space to pan, wheel to zoom, simulate (Ctrl+Enter). Pins that touch, or are wired together, form one node.',
-        ),
+        body: L('腳碰到腳，或用線連起來，電就過得去。', 'Pins that touch, or share a wire, are connected.'),
       },
       guide: [
-        { key: 'placeR', text: L('在右側元件庫點「電阻」，再點畫布放下一顆電阻。', 'Click "Resistor" in the parts panel, then click the canvas to drop one.') },
-        { key: 'rotate', text: L('選取電阻後按 R 鍵旋轉它。', 'Select the resistor and press R to rotate it.') },
-        { key: 'value', text: L('雙擊電阻（或按 Q），把電阻值改成 1k。', 'Double-click the resistor (or press Q) and set its value to 1k.') },
-        { key: 'wire', text: L('按 W 拉線：點起點、再點終點。把電阻一端接到右上方的線頭。', 'Press W to wire: click a start point, then an end point. Join one end of the resistor to the wire stub at the top right.') },
-        { key: 'ground', text: L('把電阻另一端接到右下方的接地符號。', 'Connect the other end to the ground symbol at the bottom right.') },
-        { key: 'sim', text: L('按工具列的「模擬」（或 Ctrl+Enter）。', 'Press "Simulate" in the toolbar (or Ctrl+Enter).') },
-        { key: 'pass', text: L('看結果面板：電流 1 mA 就過關！', 'Check the results panel: 1 mA means you pass!') },
+        { key: 'pan', target: 'canvas', text: L('按住滑鼠[右鍵]，拖一下畫布。沒有右鍵就按住 [Alt] 再拖。', 'Hold the [right button] and drag the canvas. No right button? Hold [Alt] and drag.') },
+        { key: 'zoom', target: 'canvas', text: L('在畫布上滾動[滾輪]，放大縮小。迷路了就按 [F]。', 'Roll the [wheel] over the canvas to zoom. Lost? Press [F].') },
+        { key: 'pickR', target: 'parts', text: L('點右邊的「電阻」，把它拿起來。', 'Click "Resistor" on the right to pick one up.') },
+        { key: 'placeR', target: 'canvas', text: L('在畫布空白的地方點一下，放下它。', 'Click an empty spot on the canvas to put it down.') },
+        { key: 'rotate', target: 'tb-rotate', text: L('點一下電阻選取它，再按 [R] 或上面的「旋轉」。', 'Click the resistor to select it, then press [R] or Rotate above.') },
+        { key: 'value', target: 'canvas', text: L('雙擊電阻，把數字改成 1k，再按「確定」。', 'Double-click the resistor, change the number to 1k and confirm.') },
+        { key: 'wireTool', target: 'tb-wire', text: L('按 [W] 或上面的「拉線」，開始接線。', 'Press [W] or Wire above to start wiring.') },
+        { key: 'wire', target: 'canvas', text: L('點電阻的一隻腳，再點右上方的線頭。', 'Click one leg of the resistor, then the loose wire end at the top right.') },
+        { key: 'ground', target: 'canvas', text: L('再接一條：點另一隻腳，再點右下方的接地。看不到就按 [F]。', 'One more: click the other leg, then the ground at the bottom right. Can\'t see it? Press [F].') },
+        { key: 'sim', target: 'run', text: L('按「模擬」或 [Ctrl+Enter]，看它活不活。', 'Press Simulate or [Ctrl+Enter] and see if it lives.') },
+        { key: 'pass', target: 'specs', text: L('左邊要變成綠色勾勾。還沒過就檢查線有沒有接好。', 'The left side should turn into a green tick. If not, check your wires.') },
       ],
       hints: [
-        L('左邊的清單會一步一步告訴你要做什麼，每做完一步就自動打勾。卡住時先看清單上還沒勾的那一行。', 'The checklist on the left tells you each step and ticks it when done. When stuck, look at the first unticked line.'),
+        L('看左邊清單，還沒打勾的那一行就是下一步。', 'The checklist on the left tells you each step and ticks it when done. When stuck, look at the first unticked line.'),
         L('線的端點要剛好落在腳位的小圓點上才會連上，按 Esc 結束拉線。放錯了就選取後按 Delete，或 Ctrl+Z 復原。', 'A wire connects only when its end lands exactly on a pin dot; press Esc to stop wiring. Made a mistake? Select and press Delete, or Ctrl+Z to undo.'),
         L('電阻值改成 1k，一端接右上方的線頭，另一端接右下方的接地，然後按「模擬」。', 'Set the resistor to 1k, join one end to the wire stub at the top right and the other to the ground at the bottom right, then press Simulate.'),
       ],
@@ -52,14 +47,11 @@ export const ch0: Chapter = {
     {
       id: '0-1', chapter: 0,
       title: L('歐姆定律', 'Ohm\'s law'),
-      story: L(
-        '第一課：電阻越大，電流越小。V = I × R 是你接下來每一天都會用到的公式。電壓和電流都告訴你了，算出電阻就好。',
-        'Lesson one: the bigger the resistance, the smaller the current. V = I × R is a formula you will use every single day from now on. You know the voltage and the current; just work out the resistance.',
-      ),
+      story: L('客戶要 1 mA，剛剛好的那種。電池是 9 V，換不掉。能換的只有電阻。', 'The client wants 1 mA. Exactly. The battery is 9 V and glued in. All you can change is the resistor.'),
       objective: L('讓 9 V 電源輸出剛好 1 mA 的電流（±2%）。', 'Make the 9 V source deliver exactly 1 mA (±2%).'),
       concept: {
         title: L('歐姆定律', 'Ohm\'s law'),
-        body: L('V = I × R。已知 V = 9 V、I = 1 mA，所以 R = V / I = 9 kΩ。在 SPICE 裡寫成 9k。', 'V = I × R. With V = 9 V and I = 1 mA, R = V / I = 9 kΩ — written as 9k in SPICE.'),
+        body: L('V = I × R。知道其中兩個，第三個就跑不掉。', 'V = I × R. Know two of them and the third has nowhere to hide.'),
       },
       hints: [
         L('把電阻放在右邊那條線和接地符號之間，讓腳位剛好碰在一起就會連上。', 'Put the resistor between the wire on the right and the ground symbol; touching pins connect automatically.'),
@@ -81,20 +73,14 @@ export const ch0: Chapter = {
     {
       id: '0-2', chapter: 0,
       title: L('點亮第一顆 LED', 'Light your first LED'),
-      story: L(
-        '這顆紅色 LED 很嬌貴：電流太小不會亮，太大會燒掉。它和電阻不一樣：導通時兩端電壓大約固定在 1.8 V。幫它串一顆電阻吧！',
-        'This red LED is picky: too little current and it stays dark, too much and it burns. Unlike a resistor, a conducting LED holds roughly 1.8 V across itself. Put a resistor in series!',
-      ),
+      story: L('停電了。手邊有一顆 LED。上一個人直接把它接到 5 V，很亮，亮了 0.1 秒。', 'Power cut. We have one LED. The last person wired it straight to 5 V. Very bright. For 0.1 seconds.'),
       objective: L(
         '在 5 V 電源和 LED 之間放一顆電阻，讓 LED 電流落在 5–15 mA。已知 LED 導通壓降 V_LED ≈ 1.8 V。',
         'Place a resistor between the 5 V source and the LED so the LED current is 5–15 mA. Given: LED forward drop V_LED ≈ 1.8 V.',
       ),
       concept: {
         title: L('限流電阻', 'Current-limiting resistor'),
-        body: L(
-          'LED 導通時兩端電壓約固定（紅光約 1.8 V）。剩下的電壓落在電阻上，所以 I = (Vs − V_LED) / R。想要 10 mA，就選 R ≈ (5 − 1.8) / 0.01 ≈ 320 Ω。',
-          'A conducting LED drops a roughly fixed voltage (≈1.8 V for red). The rest falls across the resistor, so I = (Vs − V_LED) / R. For 10 mA choose R ≈ (5 − 1.8) / 0.01 ≈ 320 Ω.',
-        ),
+        body: L('LED 自己固定拿走約 1.8 V，剩下的全丟給電阻：I = (5 − 1.8) ÷ R。', 'The LED always takes about 1.8 V. The resistor gets the rest: I = (5 − 1.8) ÷ R.'),
       },
       hints: [
         L('電阻上的電壓 = 5 − 1.8 = 3.2 V。再用歐姆定律 R = 3.2 V ÷ 10 mA。', 'The resistor sees 5 − 1.8 = 3.2 V. Then Ohm\'s law: R = 3.2 V ÷ 10 mA.'),
@@ -117,14 +103,11 @@ export const ch0: Chapter = {
     {
       id: '0-3', chapter: 0, skipTest: true,
       title: L('串聯與並聯', 'Series and parallel'),
-      story: L(
-        '倉庫裡只剩 1 kΩ 的電阻了！不過聰明的工程師可以用串聯、並聯組合出需要的值。',
-        'The stockroom only has 1 kΩ resistors left! A clever engineer can combine them in series and parallel to get any value needed.',
-      ),
+      story: L('倉庫只剩 1 kΩ 的電阻。我確認過了，真的只有 1 kΩ，總共四百顆。', 'The stockroom is down to 1 kΩ resistors. I double-checked. Only 1 kΩ. Four hundred of them.'),
       objective: L('只用 1 kΩ 電阻，讓 1 V 電源輸出 1.5 mA（±1%）。', 'Using only 1 kΩ resistors, make the 1 V source deliver 1.5 mA (±1%).'),
       concept: {
         title: L('等效電阻', 'Equivalent resistance'),
-        body: L('串聯：R = R1 + R2。並聯：R = R1·R2 / (R1 + R2)。1.5 mA 需要 667 Ω = 1k ∥ (1k + 1k)。', 'Series: R = R1 + R2. Parallel: R = R1·R2 / (R1 + R2). 1.5 mA needs 667 Ω = 1k ∥ (1k + 1k).'),
+        body: L('頭尾接，電阻變大。並排接，多一條路，電阻變小。', 'End to end, resistance goes up. Side by side there is an extra path, so it goes down.'),
       },
       hints: [
         L('先算需要多大的總電阻：R = V / I。', 'First work out the total resistance you need: R = V / I.'),

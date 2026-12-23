@@ -2,7 +2,7 @@
 import { useEffect, useRef } from 'react';
 import { CELLS, blockOf, cellOf } from '../die/floorplan';
 import { DieRenderer, WHOLE } from '../die/renderer';
-import { passed, useProgress } from '../game/progress';
+import { darkTraces, passed, useProgress } from '../game/progress';
 import { dayOfTheme, useTheme } from '../game/theme';
 import { useT } from '../i18n';
 import { ROLES } from '../levels/product';
@@ -23,7 +23,7 @@ export function WinStage({ level, stars, max, title, first, whole, onClose, chil
   useEffect(() => {
     if (!cell) return;
     const d = new DieRenderer(cv.current!, sp.current!);
-    d.setPower(new Set(CELLS.filter((c) => c.id === level.id || passed(all, c.id)).map((c) => c.id)), new Set(first ? [level.id] : []));
+    d.setPower(new Set(CELLS.filter((c) => c.id === level.id || passed(all, c.id)).map((c) => c.id)), new Set(first ? [level.id] : []), darkTraces(all, useProgress.getState().routes));
     d.day = dayOfTheme(useTheme.getState().theme);
     d.resize();
     const [x, y] = [cell.x + cell.w / 2, cell.y + cell.h / 2];

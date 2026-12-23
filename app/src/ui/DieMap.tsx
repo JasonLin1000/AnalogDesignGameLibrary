@@ -3,7 +3,7 @@
 import { forwardRef, useEffect, useImperativeHandle, useMemo, useRef } from 'react';
 import { BLOCKS, CELLS, SOUND_PATH, blockOf, cellOf } from '../die/floorplan';
 import { DieRenderer, WHOLE, type Insets } from '../die/renderer';
-import { chapterComplete, levelUnlocked, passed, useProgress } from '../game/progress';
+import { chapterComplete, darkTraces, forkPending, levelUnlocked, passed, useProgress, waitingFork } from '../game/progress';
 import { dayOfTheme, useTheme } from '../game/theme';
 import { useT } from '../i18n';
 import { CHAPTERS } from '../levels';
@@ -23,7 +23,7 @@ export const DieMap = forwardRef<DieMapHandle, {
   onLevel: (id: string) => void; onChapter: (id: number) => void;
 }>(function DieMap({ current, selected, selectedChapter, route, insets, onLevel, onChapter }, ref) {
   const { t, L } = useT();
-  const { stars, unlockAll } = useProgress();
+  const { stars, unlockAll, routes } = useProgress();
   const root = useRef<HTMLDivElement>(null);
   const cv = useRef<HTMLCanvasElement>(null);
   const sp = useRef<HTMLCanvasElement>(null);
@@ -66,7 +66,7 @@ export const DieMap = forwardRef<DieMapHandle, {
     el.addEventListener('wheel', wheel, { passive: false });
     return () => { el.removeEventListener('wheel', wheel); ro.disconnect(); d.dispose(); die.current = null; };
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
-  useEffect(() => { die.current?.setPower(lit); }, [lit]);
+  useEffect(() => { die.current?.setPower(lit, lit, unlockAll ? undefined : darkTraces(stars, routes)); }, [lit, routes]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => { if (die.current) die.current.day = dayOfTheme(theme); }, [theme]);
   useEffect(() => { if (die.current) die.current.route = route ? SOUND_PATH : null; }, [route]);
 
@@ -100,12 +100,12 @@ export const DieMap = forwardRef<DieMapHandle, {
             <b>{c.id}</b><span>{shortTitle(L(c.title))}</span>
           </button>
           {c.levels.map((l) => {
-            const open = levelUnlocked(stars, l, unlockAll), done = lit.has(l.id);
+            const open = levelUnlocked(stars, l, unlockAll), done = lit.has(l.id), fork = forkPending(stars, l.id, unlockAll), held = open ? undefined : waitingFork(stars, l);
             return (
               <button key={l.id} ref={reg(l.id)} onClick={click(() => onLevel(l.id))}
-                className={`die-cell ${done ? 'done' : open ? 'open' : 'locked'}${l.id === current ? ' current' : ''}${l.id === selected ? ' sel' : ''}`}
-                title={`${l.id} ${L(ROLES[l.id].part)} · ${L(l.title)}${open ? '' : ` · ${t('tree.needs', { ids: prereqs(l).map((q) => q.id).join(', ') })}`}`}>
-                <span className="die-tag">{!open && <Icon name="lock" size={11} />}<b>{l.id}</b><span className="die-title">{L(ROLES[l.id].part)}</span></span>
+                className={`die-cell ${done ? 'done' : open ? 'open' : 'locked'}${l.id === current ? ' current' : ''}${l.id === selected ? ' sel' : ''}${fork ? ' fork' : ''}${held ? ' held' : ''}`}
+                title={`${l.id} ${L(ROLES[l.id].part)} · ${L(l.title)}${held ? ` · ${t('fork.goTo', { id: held.fork })}` : open ? '' : ` · ${t('tree.needs', { ids: prereqs(l).map((q) => q.id).join(', ') })}`}`}>
+                <span className="die-tag">{fork ? <Icon name="bolt" size={11} /> : !open && <Icon name={held ? 'bolt' : 'lock'} size={11} />}<b>{l.id}</b><span className="die-title">{L(ROLES[l.id].part)}</span></span>
                 {done && <span className="die-stars"><Stars n={stars[l.id] ?? 0} max={maxStars(l)} /><PeekBadge levelId={l.id} /></span>}
               </button>
             );

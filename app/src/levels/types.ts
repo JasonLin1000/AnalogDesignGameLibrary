@@ -35,7 +35,8 @@ export interface PlotRequest {
 }
 
 /** A tool-tutorial checklist step; `key` names a predicate in game/guide.ts. */
-export interface GuideStep { key: string; text: Localized }
+/** A tool-tutorial step. `key` names its test in game/guide.ts, `target` the data-tour element to ring; [W] in the text is a key cap. */
+export interface GuideStep { key: string; text: Localized; target?: string }
 
 /** A step of a large IP taught in parts; the last step (step === of) assembles the whole block. */
 export interface IpPart { ip: Localized; step: number; of: number }

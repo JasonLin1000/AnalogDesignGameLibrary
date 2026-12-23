@@ -1,18 +1,17 @@
 import { useEffect, useState } from 'react';
-import { advanceGuide, type GuideCtx } from '../game/guide';
+import { useCoach } from '../game/coach';
+import type { GuideCtx } from '../game/guide';
 import { useT } from '../i18n';
 import type { GuideStep } from '../levels/types';
+import { Coach, Keys } from './Coach';
 import { Icon } from './Icon';
 
 /** Tool-tutorial checklist: steps tick themselves as the player performs them. */
-export function GuidePanel({ levelId, steps, ctx }: { levelId: string; steps: GuideStep[]; ctx: GuideCtx }) {
+export function GuidePanel({ levelId, steps, ctx, paused }: { levelId: string; steps: GuideStep[]; ctx: GuideCtx; paused: boolean }) {
   const { t, L } = useT();
-  const [done, setDone] = useState<Set<string>>(() => new Set());
-  useEffect(() => { setDone(new Set()); }, [levelId]);
-  const keys = steps.map((s) => s.key);
-  useEffect(() => {
-    setDone((d) => advanceGuide(keys, ctx, d));
-  }); // eslint-disable-line react-hooks/exhaustive-deps
+  const done = useCoach((c) => c.done);
+  useEffect(() => { useCoach.getState().open(levelId, ctx.passed); }, [levelId]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { useCoach.getState().update(steps, ctx); });
   const current = steps.findIndex((s) => !done.has(s.key));
   const [all, setAll] = useState(false);
   // compact: a row of step dots plus the current step; the full list opens on demand
@@ -31,13 +30,14 @@ export function GuidePanel({ levelId, steps, ctx }: { levelId: string; steps: Gu
           return (
             <li key={s.key} className={`guide-step ${state}`}>
               <span className="guide-mark" aria-hidden="true">{state === 'done' ? <Icon name="check" size={13} /> : i + 1}</span>
-              <span>{L(s.text)}</span>
+              <span><Keys text={L(s.text)} /></span>
               <span className="sr-only">{state === 'done' ? t('spec.pass') : ''}</span>
             </li>
           );
         })}
       </ol>
       {current === -1 && <p className="guide-done">{t('guide.allDone')}</p>}
+      <Coach steps={steps} paused={paused} />
     </section>
   );
 }

@@ -4,7 +4,7 @@ import { PARTS } from '../schematic/parts';
 import { useEditor } from '../schematic/store';
 import { parseSpice } from '../schematic/units';
 
-function Modal({ title, children, onClose }: { title: string; children: React.ReactNode; onClose: () => void }) {
+export function Modal({ title, children, onClose }: { title: string; children: React.ReactNode; onClose: () => void }) {
   useEffect(() => {
     const k = (e: KeyboardEvent) => { if (e.key === 'Escape') onClose(); };
     window.addEventListener('keydown', k);
@@ -104,4 +104,3 @@ export function LabelPrompt() {
   );
 }
 
-export { Modal };

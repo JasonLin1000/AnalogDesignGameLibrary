@@ -140,41 +140,6 @@ export function CsAmpExplorer() {
   );
 }
 
-// ---------------- differential pair: a seesaw ----------------
-export function DiffPairExplorer() {
-  const { L } = useT();
-  const [vd, setVd] = useState(0.02);  // differential input
-  const [vc, setVc] = useState(0.9);   // common-mode input
-  const IT = 200e-6, VDD = 1.8, R = 5000, VOV = 0.15;
-  const share = (d: number) => Math.tanh(d / (2 * VOV) * 1.6);
-  const i1 = (IT / 2) * (1 + share(vd)), i2 = IT - i1;
-  const tailOk = vc - VTH - VOV > 0.15; // the tail transistor needs headroom
-  const o1 = VDD - i1 * R, o2 = VDD - i2 * R;
-  const tilt = -Math.max(-1, Math.min(1, share(vd))) * 14; // the side carrying more current goes down
-  return (
-    <Panel
-      readout={<><span>I₁ = <b>{formatEng(i1, 'A', 3)}</b></span><span>I₂ = <b>{formatEng(i2, 'A', 3)}</b></span>
-        <span>{L(tx('輸出差', 'Output difference'))} <b>{formatEng(o2 - o1, 'V', 3)}</b></span>
-        <span className={tailOk ? 'bx-zone' : 'bx-zone bad'}>{L(tailOk ? tx('共模電壓改變，輸出差不變', 'Common mode moves, the difference does not') : tx('共模太低：尾電流源沒空間了', 'Common mode too low: the tail source runs out of room'))}</span></>}
-      controls={<>
-        <Slider label={L(tx('差動輸入', 'Difference'))} v={vd} set={setVd} lo={-0.2} hi={0.2} step={0.005} shown={formatEng(vd, 'V', 2)} />
-        <Slider label={L(tx('共模輸入', 'Common mode'))} v={vc} set={setVc} lo={0.5} hi={1.4} step={0.01} shown={`${vc.toFixed(2)} V`} />
-      </>}>
-      <svg viewBox="0 0 300 130" className="ex-svg" role="img" aria-label={L(tx('差動對的蹺蹺板比喻', 'The differential pair as a seesaw'))}>
-        <g transform={`rotate(${tilt} 150 70)`}>
-          <rect x={40} y={66} width={220} height={8} rx={3} className="ex-beam" />
-          <rect x={44} y={66 - 50 * i1 / IT} width={26} height={50 * i1 / IT} className="ex-bar out" />
-          <rect x={230} y={66 - 50 * i2 / IT} width={26} height={50 * i2 / IT} className="ex-bar in" />
-        </g>
-        <path d="M150,74 l-14,28 h28 z" className="ex-pivot" />
-        <text x={57} y={120} className="bx-tick" textAnchor="middle">I₁ (inp)</text>
-        <text x={243} y={120} className="bx-tick" textAnchor="middle">I₂ (inn)</text>
-        <text x={150} y={124} className="bx-tick" textAnchor="middle">{L(tx('尾電流 200 µA 固定', 'tail fixed at 200 µA'))}</text>
-      </svg>
-    </Panel>
-  );
-}
-
 // ---------------- phase margin: step response ringing ----------------
 export function RingingExplorer() {
   const { L } = useT();
@@ -230,9 +195,41 @@ export function TempcoExplorer() {
         <path d={line(veb)} className="ex-ctat" />
         <path d={line(ptat)} className="ex-ptat" />
         <path d={line(ref)} className="bx-curve" />
-        <text x={x(110)} y={y(veb(110)) + 12} className="bx-tick ex-ctat-t">CTAT (VEB)</text>
+        <text x={x(30)} y={y(veb(30)) + 14} className="bx-tick ex-ctat-t">CTAT (VEB)</text>
         <text x={x(110)} y={y(ptat(110)) - 6} className="bx-tick ex-ptat-t">K·ΔVEB</text>
         <text x={x(-38)} y={y(ref(-40)) - 6} className="bx-tick">VREF</text>
+      </svg>
+    </Panel>
+  );
+}
+
+// ---------------- a transistor seen from above ----------------
+export function MosTopExplorer() {
+  const { L } = useT();
+  const [w, setW] = useState(1);
+  const [l, setL] = useState(0.15);
+  const S = 46; // px per µm
+  const cx = 160, cy = 78, dw = w * S, pl = l * S, ext = 0.25 * S, pe = 0.13 * S;
+  const ratio = (w / l) / (1 / 0.15);
+  return (
+    <Panel
+      readout={<><span>W/L = <b>{(w / l).toFixed(2)}</b></span><span>{L(tx('電流約為 W=1、L=0.15 的', 'Current vs W=1, L=0.15:'))} <b>{ratio.toFixed(2)} ×</b></span>
+        <span className="bx-zone">{L(l > 0.5 ? tx('L 長：匹配好、ro 大，但比較慢、面積大', 'Long L: better matching and ro, but slower and bigger') : tx('L 短：速度快、面積小', 'Short L: fast and compact'))}</span></>}
+      controls={<>
+        <Slider label="W" v={w} set={setW} lo={0.42} hi={2.4} step={0.02} shown={`${w.toFixed(2)} µm`} />
+        <Slider label="L" v={l} set={setL} lo={0.15} hi={1} step={0.01} shown={`${l.toFixed(2)} µm`} />
+      </>}>
+      <svg viewBox="0 0 320 160" className="ex-svg" role="img" aria-label={L(tx('從上面看的電晶體：diff 和橫跨的 poly', 'A transistor from above: diff with poly across it'))}>
+        <rect x={cx - pl / 2 - ext - 34} y={cy - dw / 2} width={pl + 2 * ext + 68} height={dw} className="ex-layer l-diff" />
+        <rect x={cx - pl / 2} y={cy - dw / 2 - pe - 6} width={pl} height={dw + 2 * pe + 12} className="ex-layer l-poly" />
+        <text x={cx - pl / 2 - ext - 10} y={cy + 4} className="bx-tick" textAnchor="middle">S</text>
+        <text x={cx + pl / 2 + ext + 10} y={cy + 4} className="bx-tick" textAnchor="middle">D</text>
+        <text x={cx} y={cy - dw / 2 - pe - 10} className="bx-tick" textAnchor="middle">G (poly)</text>
+        {/* dimensions */}
+        <line x1={cx - pl / 2} x2={cx + pl / 2} y1={cy + dw / 2 + pe + 16} y2={cy + dw / 2 + pe + 16} className="bx-fc" />
+        <text x={cx} y={cy + dw / 2 + pe + 28} className="bx-fc-label" textAnchor="middle">L</text>
+        <line x1={cx + pl / 2 + ext + 40} x2={cx + pl / 2 + ext + 40} y1={cy - dw / 2} y2={cy + dw / 2} className="bx-fc" />
+        <text x={cx + pl / 2 + ext + 46} y={cy + 4} className="bx-fc-label">W</text>
       </svg>
     </Panel>
   );

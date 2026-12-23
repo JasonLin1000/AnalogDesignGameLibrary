@@ -85,28 +85,22 @@ const ch7Levels: LayoutLevel[] = [
   {
     id: '7-0', chapter: 7, mode: 'layout',
     title: tr('工具教學：Layout 編輯器', 'Tool tutorial: the layout editor'),
-    story: tr(
-      '從這裡開始，你不再畫符號，而是畫晶片上真正的形狀。畫面上每種顏色是一層材料，右邊的圖層面板可以切換和隱藏。先跟著清單熟悉工具，每完成一步會自動打勾。',
-      'From here on you no longer draw symbols but the real shapes on the chip. Each colour on screen is one material layer; the layer panel on the right switches and hides them. Follow the checklist to learn the tools; each step ticks itself.',
-    ),
+    story: tr('從今天起不畫符號了。工廠看不懂符號，他們只看形狀。', 'No more symbols from today. The factory can\'t read them. It only looks at shapes.'),
     objective: tr('照著清單放一顆 NMOS PCell，在它的三個 li1 端子標上 d、g、s，然後按「檢查」。', 'Follow the checklist: place an NMOS PCell, label its three li1 terminals d, g and s, then press Check.'),
     concept: {
       title: tr('Layout 編輯器', 'The layout editor'),
-      body: tr(
-        '數字鍵選圖層、R 畫矩形、I 放 PCell、O 放接觸窗堆疊、L 放標籤、K 量尺、N 看網路、雙擊（或 Q）改座標與參數、Del 刪除、U 復原、F 縮放到全圖。「檢查」會跑 DRC（設計規則）和 LVS（和電路圖比對）。',
-        'Number keys pick a layer, R draws a rectangle, I places a PCell, O drops a contact stack, L places a label, K is the ruler, N shows a net, double-click (or Q) edits coordinates and parameters, Del deletes, U undoes, F fits the view. "Check" runs DRC (design rules) and LVS (comparison with the schematic).',
-      ),
+      body: tr('「檢查」看兩件事：畫得合不合規矩，還有跟電路圖一不一樣。', 'Check asks two things: does it follow the rules, and does it match the schematic.'),
     },
     guide: [
-      { key: 'pcell', text: tr('按 I（或工具列的 PCell），用預設 W = 1、L = 0.15 放一顆 NMOS。', 'Press I (or PCell in the toolbar) and place an NMOS with the default W = 1, L = 0.15.') },
-      { key: 'props', text: tr('雙擊電晶體打開屬性：這裡可以改 W、L 和指數（nf）。看完按取消。', 'Double-click the transistor to open its properties: W, L and finger count (nf) live here. Cancel when done.') },
-      { key: 'ruler', text: tr('按 K 用量尺量一下紅色 poly 的寬度（就是 L = 0.15 µm）。', 'Press K and measure the red poly width (that is L = 0.15 µm).') },
-      { key: 'layer', text: tr('按 6（或點右邊的 li1）切換到 li1 圖層。', 'Press 6 (or click li1 on the right) to switch to the li1 layer.') },
-      { key: 'rect', text: tr('按 R，在空白處拖出一個 li1 矩形。', 'Press R and drag out an li1 rectangle in empty space.') },
-      { key: 'del', text: tr('這個矩形用不到：選取它，按 Delete 刪掉。', 'We don\'t need that rectangle: select it and press Delete.') },
-      { key: 'label', text: tr('按 L 放標籤：在上方閘極墊放 g，左右兩條紫色 li1 放 s 和 d。', 'Press L to place labels: g on the gate pad at the top, s and d on the left and right purple li1 strips.') },
-      { key: 'net', text: tr('按 N，再點一條 li1：同一個網路的形狀會亮起來。', 'Press N and click an li1 strip: every shape on that net lights up.') },
-      { key: 'check', text: tr('按右上的「檢查」跑 DRC + LVS。', 'Press "Check" at the top right to run DRC + LVS.') },
+      { key: 'pcell', target: 'toolbar', text: tr('按 [I] 或上面的「PCell」，放一顆 NMOS。尺寸不用改。', 'Press [I] or PCell above and place an NMOS. Keep the default size.') },
+      { key: 'props', target: 'canvas', text: tr('雙擊它，看看可以改哪些數字，再按取消。', 'Double-click it, see what can be changed, then cancel.') },
+      { key: 'ruler', target: 'canvas', text: tr('按 [K]，量一下紅色那條有多寬。', 'Press [K] and measure how wide the red strip is.') },
+      { key: 'layer', target: 'layers', text: tr('按 [6]，或點右邊的 li1。', 'Press [6], or click li1 on the right.') },
+      { key: 'rect', target: 'canvas', text: tr('按 [R]，在空白處拖出一個矩形。', 'Press [R] and drag out a rectangle in empty space.') },
+      { key: 'del', target: 'canvas', text: tr('用不到了。選取它，按 [Delete]。', 'We don\'t need it. Select it and press [Delete].') },
+      { key: 'label', target: 'canvas', text: tr('按 [L] 貼名牌：上面的閘極是 g，左右兩條紫色是 s 和 d。', 'Press [L] to label: the gate on top is g, the two purple strips are s and d.') },
+      { key: 'net', target: 'canvas', text: tr('按 [N]，再點一條紫色。連在一起的會亮起來。', 'Press [N] and click a purple strip. Everything connected lights up.') },
+      { key: 'check', target: 'run', text: tr('按「檢查」。', 'Press Check.') },
     ],
     hints: [
       L('左邊的清單會一步一步告訴你要做什麼。滾輪縮放、拖曳空白處平移，按 F 把整個 layout 縮放到畫面中。', 'The checklist on the left walks you through each step. Wheel to zoom, drag empty space to pan, and press F to fit the whole layout.'),
@@ -121,17 +115,11 @@ const ch7Levels: LayoutLevel[] = [
   {
     id: '7-1', chapter: 7, mode: 'layout',
     title: tr('畫出第一顆電晶體', 'Draw your first transistor'),
-    story: tr(
-      '歡迎來到 layout！電路圖上的一個符號，在晶圓上是一塊塊疊起來的圖層。電晶體其實就是一條多晶矽（poly）橫跨過主動區（diff）——交叉的地方就是通道。',
-      'Welcome to layout! A symbol on the schematic is a stack of shapes on the wafer. A transistor is simply a poly line crossing an active (diff) region — the crossing is the channel.',
-    ),
+    story: tr('電晶體的真面目：一條紅的跨過一塊綠的。就這樣。我當年也很失望。', 'What a transistor really looks like: a red strip across a green block. That\'s it. I was disappointed too.'),
     objective: tr('不用 PCell，親手畫出 W = 1 µm、L = 0.15 µm 的 NMOS，並在 d、g、s 放上標籤。', 'Without PCells, hand-draw an NMOS with W = 1 µm and L = 0.15 µm, and label d, g and s.'),
     concept: {
       title: tr('W、L 與設計規則', 'W, L and design rules'),
-      body: tr(
-        'poly 寬度就是 L，被 poly 蓋住的 diff 長度就是 W。晶圓廠的設計規則保證做得出來：poly 要伸出 diff 至少 0.13 µm（不然微影偏移會讓通道短路），diff 要在 poly 兩側各留 0.25 µm 當源極和汲極。',
-        'The poly width is L, and the length of diff it crosses is W. The foundry\'s design rules guarantee manufacturability: poly must extend 0.13 µm past the diff (or lithography misalignment could short the channel), and diff must extend 0.25 µm on each side for the source and drain.',
-      ),
+      body: tr('紅色有多窄，L 就多短。綠色被跨過的那一段是 W。', 'How narrow the red is, that\'s L. How much green it crosses, that\'s W.'),
     },
     hints: [
       tr('按 2 選 diff 圖層、按 R，拖曳畫出 0.65 × 1 µm 的矩形。', 'Press 2 to pick the diff layer, press R and drag a 0.65 × 1 µm rectangle.'),
@@ -150,17 +138,11 @@ const ch7Levels: LayoutLevel[] = [
   {
     id: '7-2', chapter: 7, mode: 'layout',
     title: tr('接觸窗與金屬', 'Contacts and metal'),
-    story: tr(
-      '電晶體要接到外面的世界，得一層一層往上爬：diff → licon → li1 → mcon → met1。每一層接觸窗都有固定大小和包覆規則。',
-      'To reach the outside world a transistor climbs layer by layer: diff → licon → li1 → mcon → met1. Every contact has a fixed size and enclosure rules.',
-    ),
+    story: tr('電晶體在一樓，電在三樓。沒有樓梯，誰也見不到誰。', 'The transistor lives on the ground floor. The power is on the third. No stairs, no meeting.'),
     objective: tr('用 NMOS PCell，把 d、g、s 三個接腳都拉到 met1 並標籤。', 'Using the NMOS PCell, bring d, g and s up to met1 and label them there.'),
     concept: {
       title: tr('接觸窗堆疊', 'Contact stacks'),
-      body: tr(
-        '每一種接觸窗都是固定的方塊（licon、mcon 0.17 µm，via 0.15 µm），上下兩層金屬都要把它包住一圈。電流大時要放多顆接觸窗並聯，降低電阻、避免電遷移。',
-        'Every contact is a fixed square (licon and mcon 0.17 µm, via 0.15 µm), and the layers above and below must enclose it. High currents need several contacts in parallel to cut resistance and avoid electromigration.',
-      ),
+      body: tr('一層一層上去，不能跳：diff → licon → li1 → mcon → met1。', 'One floor at a time, no skipping: diff → licon → li1 → mcon → met1.'),
     },
     hints: [
       tr('按 I 放 NMOS PCell（W = 1 µm、L = 0.15 µm）。它已經幫你畫好 licon 和 li1。', 'Press I to place an NMOS PCell (W = 1 µm, L = 0.15 µm). It already includes licon and li1.'),
@@ -176,17 +158,11 @@ const ch7Levels: LayoutLevel[] = [
   {
     id: '7-3', chapter: 7, mode: 'layout', skipTest: true,
     title: tr('CMOS 反相器', 'CMOS inverter'),
-    story: tr(
-      '數位世界最小的積木，也是類比工程師的基本功。PMOS 要放在 N 井裡，N 井要接到 vdd、基板要接到 gnd——少一個接點，晶片就可能閂鎖（latch-up）燒毀。',
-      'The smallest brick of the digital world, and a core skill for analog engineers. The PMOS sits in an N-well; the well must be tied to vdd and the substrate to gnd — miss a tap and the chip can latch up and burn.',
-    ),
+    story: tr('助聽器要有開關。按一下醒來，再按一下睡著。我也很想要一個。', 'The hearing aid needs a button. Press to wake, press to sleep. I\'d like one of those myself.'),
     objective: tr('畫出反相器（NMOS 1 µm、PMOS 2 µm，L = 0.15 µm），含基體接點；in、out、vdd、gnd 接腳都在 met1。', 'Lay out an inverter (NMOS 1 µm, PMOS 2 µm, L = 0.15 µm) with body taps; pins in, out, vdd and gnd on met1.'),
     concept: {
       title: tr('井、基體接點與閂鎖效應', 'Wells, taps and latch-up'),
-      body: tr(
-        'PMOS 的基體是 N 井，NMOS 的基體是 P 型基板。用 ntap 把 N 井接 vdd、ptap 把基板接 gnd，才能讓寄生的 PNPN 結構保持關閉。LVS 也會檢查基體接法（B 腳）。',
-        'The PMOS body is the N-well; the NMOS body is the P substrate. An ntap ties the well to vdd and a ptap ties the substrate to gnd, keeping the parasitic PNPN structure off. LVS checks these body (B) connections too.',
-      ),
+      body: tr('N 井接 vdd，基板接 gnd。少接一個，晶片可能把自己短路燒掉。', 'N-well to vdd, substrate to gnd. Miss one and the chip may short itself to death.'),
     },
     hints: [
       L('NMOS 在下、PMOS（W = 2 µm）在上，閘極對齊。N 井要離 NMOS 的 diff 至少 0.34 µm。', 'NMOS below, PMOS (W = 2 µm) above, gates aligned. The N-well must stay 0.34 µm from the NMOS diff.'),
@@ -207,9 +183,6 @@ const ch7Levels: LayoutLevel[] = [
 export const ch7: Chapter = {
   id: 7,
   title: L('第 7 章：Layout 入門', 'Chapter 7: Layout basics'),
-  intro: L(
-    '電路圖只是藍圖，真正交給晶圓廠的是 layout：一層層的幾何圖形。你要學會畫電晶體、接觸窗與金屬，並通過兩道關卡——DRC（做得出來嗎？）和 LVS（跟電路圖一樣嗎？）。',
-    'A schematic is only a blueprint; what goes to the foundry is the layout — layers of geometry. Learn to draw transistors, contacts and metal, and pass two gates: DRC (can it be built?) and LVS (does it match the schematic?).',
-  ),
+  intro: L('符號收起來。從這章開始，你畫的就是工廠要做的形狀。', 'Put the symbols away. From here on, you draw the shapes the factory will make.'),
   levels: ch7Levels,
 };

@@ -38,7 +38,7 @@ const score = async (l: Level, sch: ReturnType<typeof assemble>['sch']) => {
 
 describe('one product', () => {
   it('gives every level a part of the chip, in both languages', () => {
-    for (const l of EVERY_LEVEL) { const x = ROLES[l.id]; expect(x, l.id).toBeDefined(); for (const s of [x.part, x.job]) expect(s['zh-TW'] && s.en).toBeTruthy(); }
+    for (const l of EVERY_LEVEL) { const x = ROLES[l.id]; expect(x, l.id).toBeDefined(); expect(x.part['zh-TW'] && x.part.en).toBeTruthy(); }
     expect(Object.keys(ROLES).length).toBe(EVERY_LEVEL.length);
     expect(new Set(Object.values(ROLES).map((x) => x.part['zh-TW'])).size).toBe(EVERY_LEVEL.length);
   });

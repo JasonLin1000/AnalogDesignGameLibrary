@@ -7,31 +7,31 @@ export type Mood = 'perfect' | 'pass' | 'persist' | 'peeked' | 'chipDone' | 'stu
 
 export const LINES: Record<Mood, Localized[]> = {
   perfect: [
-    L('滿分！這個設計我會拿去給其他工程師看。', 'Full marks! I\'m showing this design to the other engineers.'),
-    L('滿星，乾淨俐落。你有當類比設計師的天分。', 'Full stars, clean and tidy. You have a knack for analog design.'),
-    L('完美。連我都挑不出毛病。', 'Perfect. Even I can\'t find a flaw.'),
+    L('滿星。我把這張圖印出來貼在牆上了。', 'Full stars. I printed this one and put it on the wall.'),
+    L('找了三分鐘，挑不出毛病。有點不甘心。', 'I looked for three minutes and found nothing wrong. Slightly annoying.'),
+    L('滿星。你確定你是新來的？', 'Full stars. Are you sure you\'re new here?'),
   ],
   pass: [
-    L('過關了！想挑戰更多星星的話，左邊還有進階規格。', 'Passed! If you want more stars, the bonus specs are on the left.'),
-    L('做得好！電路動起來的感覺很棒吧？', 'Well done! Doesn\'t it feel great when a circuit comes alive?'),
-    L('成功！每過一關，你的晶片就更完整一點。', 'Success! Every level makes your chip a bit more complete.'),
+    L('過了。左邊還有星星，要不要是你的事。', 'Passed. There are more stars on the left. Up to you.'),
+    L('會動了。每次看到還是覺得很神奇。', 'It works. I still find that amazing every time.'),
+    L('過關。晶片又亮了一塊。', 'Passed. One more light on the chip.'),
   ],
   persist: [
-    L('試了好幾次終於成功，這才是真正的工程師。', 'It took a few tries, and you got there. That\'s real engineering.'),
-    L('沒有放棄，很好！模擬失敗本來就是設計的一部分。', 'You didn\'t give up! Failed simulations are part of designing.'),
+    L('試了好幾次吧？我也是這樣做出來的。', 'Took a few tries? That\'s how I do it too.'),
+    L('剛剛那幾次失敗，我都沒看到。真的。', 'Those failures just now? Didn\'t see a thing. Honest.'),
   ],
   peeked: [
-    L('看了答案也沒關係，重要的是看懂為什麼。下次試試自己做！', 'Peeking is fine; what matters is understanding why. Try it on your own next time!'),
-    L('現在你知道答案了，隔幾天再自己做一次，就會真的記住。', 'Now you know the answer. Redo it yourself in a few days and it will really stick.'),
+    L('看過答案了。過幾天自己再做一次，燈泡就會不見。', 'You peeked. Do it again on your own in a few days and the bulb goes away.'),
+    L('答案借你看，手感要自己練。', 'You can borrow the answer. The knack you have to grow yourself.'),
   ],
   chipDone: [
-    L('這一章負責的部分完成了！去首頁看看它在晶片上的位置。', 'This chapter\'s section is finished! See where it sits on the chip.'),
-    L('這一整區都亮起來了，你又往前走了一大步。', 'The whole section lights up. That\'s a big step forward.'),
+    L('這一整區都通電了。去首頁看看。', 'This whole block has power now. Go look at the home screen.'),
+    L('一整章做完了。今天可以早點下班。', 'A whole chapter done. You can go home early.'),
   ],
   stuck: [
-    L('卡住了嗎？看看下一個提示，或回去翻翻教學卡。', 'Stuck? Try the next hint, or flip back through the tutorial cards.'),
-    L('換個角度想想：先算出需要的數值，再動手改電路。', 'Try another angle: work out the value you need first, then change the circuit.'),
-    L('這關確實不簡單。下一個提示會給你一點方向。', 'This one is tricky. The next hint will point you the right way.'),
+    L('看了好一陣子了。要不要下一個提示？', 'You\'ve been staring for a while. Next hint?'),
+    L('先算出想要的數字，再動電路。', 'Work out the number you want first, then touch the circuit.'),
+    L('這關我第一次也卡住。下一個提示有用。', 'I got stuck here too, the first time. The next hint helps.'),
   ],
 };
 

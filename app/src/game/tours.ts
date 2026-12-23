@@ -11,45 +11,45 @@ export type TourId = 'home' | 'bench1' | 'bench2' | 'bench3' | 'bench4' | 'resul
 
 export const TOURS: Record<TourId, TourStep[]> = {
   home: [
-    { target: 'home-mission', text: L('嗨，我是歐姆！這裡是你現在的任務，按下面的按鈕就開始。', 'Hi, I\'m Ohm! This is your current mission. Press the button below to begin.') },
-    { target: 'tree', text: L('這顆晶片就是地圖：一大塊是一章，一小格是一關。過關的會亮起來，橘框的可以玩。可以拖曳，也可以滾輪放大。', 'This chip is the map: each block is a chapter, each cell a level. Passed ones light up, orange frames are playable. Drag it, or scroll to zoom.') },
-    { target: 'home-dock', text: L('想先學基本觀念，就去「基礎訓練營」。想換口味，就去「退貨檯」修別人的晶片。其他的，之後慢慢逛。', 'For the basics, visit the Boot camp. For a change, fix broken chips at the Returns desk. Explore the rest whenever you like.') },
+    { target: 'home-mission', text: L('嗨，我是歐姆。這是你現在的工作，按下面就開始。', 'Hi, I\'m Ohm. This is your job right now. Press below to start.') },
+    { target: 'tree', text: L('這顆晶片就是地圖。亮的做完了，橘框的可以做。可以拖，也可以滾輪放大。', 'This chip is the map. Lit parts are done, orange ones are open. Drag it, scroll to zoom.') },
+    { target: 'home-dock', text: L('沒學過電，去「基礎訓練營」。想抓兇手，去「退貨檯」。', 'Never studied electricity? Boot camp. Want to catch a culprit? Returns desk.') },
   ],
   bench1: [
-    { target: 'mission', text: L('歡迎來到工作台！先看任務卡：這一關要做什麼。忘記了就點它。', 'Welcome to the workbench! Start with the mission card: what to build. Click it whenever you forget.') },
-    { target: 'guide', text: L('第一關有清單帶路，做到一步就自動打勾。', 'The first level has a checklist. Each step ticks itself when you do it.') },
-    { target: 'parts', text: L('零件都在這裡。點一個零件，再點中間的畫布，就放下去了。', 'The parts live here. Click one, then click the canvas in the middle to drop it.') },
+    { target: 'mission', text: L('這關要做什麼，寫在這裡。忘了就點它。', 'What to make is written here. Click it if you forget.') },
+    { target: 'guide', text: L('照著清單做，做到會自己打勾。', 'Follow the list. It ticks itself.') },
+    { target: 'parts', text: L('零件在這裡。點一個，再點畫布，就放下去了。', 'Parts are here. Click one, then click the canvas to drop it.') },
   ],
   bench2: [
-    { target: 'canvas', text: L('放好了！腳位碰在一起，或用線連起來，就算接上。滾輪可以縮放，拖曳空白處可以移動畫面。', 'Placed! Pins connect when they touch or are joined by a wire. Scroll to zoom, drag empty space to pan.') },
-    { target: 'toolbar', text: L('按「拉線」（或 W 鍵），點起點、再點終點。零件方向不對，就選取它按 R 旋轉。', 'Press Wire (or W), click where it starts, then where it ends. If a part faces the wrong way, select it and press R to rotate.') },
+    { target: 'canvas', text: L('放好了。滾輪縮放，按住右鍵拖動畫面。', 'It\'s in. Scroll to zoom, hold the right button and drag to move around.') },
+    { target: 'toolbar', text: L('按「拉線」或 W，點起點，再點終點。零件方向不對就按 R。', 'Press Wire or W, click the start, then the end. Part facing the wrong way? Press R.') },
   ],
   bench3: [
-    { target: 'specs', text: L('都接好了！這裡是過關條件。達成的會變成綠色勾勾。', 'All connected! These are the pass conditions. The ones you meet turn into green ticks.') },
-    { target: 'run', text: L('按「模擬」，電腦就會真的算出你的電路會怎樣。', 'Press Simulate and the computer really works out what your circuit does.') },
+    { target: 'specs', text: L('接好了。這裡要全部變成綠色勾勾。', 'Connected. All of these need to turn into green ticks.') },
+    { target: 'run', text: L('按「模擬」，看它活不活。', 'Press Simulate and see if it lives.') },
   ],
   // on a later level, once the basics are familiar
   bench4: [
-    { target: 'formulas', text: L('你已經會用工作台了！還有三個幫手。公式小抄：這一關會用到的公式都在這裡，不用背。', 'You know the workbench now! Three more helpers. The formula sheet: everything this level needs, no memorising.') },
-    { target: 'calc', text: L('計算機（Ctrl+K）：可以直接打 9/1m 這種帶單位的算式。', 'The calculator (Ctrl+K): type sums with units, like 9/1m.') },
-    { target: 'hints', text: L('卡住了就看提示，一次給一點，前三個隨便看。', 'Stuck? Hints come one at a time, and the first three are free.') },
+    { target: 'formulas', text: L('今天多認識三個幫手。這關的公式都在這裡，不用背。', 'Three more helpers today. This level\'s formulas are here. Don\'t memorise them.') },
+    { target: 'calc', text: L('計算機（Ctrl+K）。9/1m 這種算式可以直接打。', 'The calculator (Ctrl+K). You can type sums like 9/1m.') },
+    { target: 'hints', text: L('卡住就看提示。前三個不扣分。', 'Stuck? Take a hint. The first three are free.') },
   ],
   results: [
-    { target: 'specs', text: L('第一次模擬完成！紅色叉叉是還差一點，旁邊的小條顯示差多少。', 'Your first simulation is done! A red cross means not yet; the little bar shows how far off you are.') },
-    { target: 'canvas', text: L('畫布上標出了每個點的電壓和電流。改一改數值，再模擬一次，看看哪裡變了！', 'The canvas now shows voltages and currents. Change a value, simulate again and see what moves!') },
+    { target: 'specs', text: L('算完了。紅色叉叉還沒過，小條是還差多少。', 'Done. Red crosses haven\'t passed. The little bar is how far off they are.') },
+    { target: 'canvas', text: L('每個點的電壓和電流都標在圖上。改個數字，再按一次。', 'Voltages and currents are on the drawing. Change a number and run it again.') },
   ],
   layout1: [
-    { target: 'mission', text: L('歡迎來到佈局！這裡畫的是晶片真正的樣子：一層一層的長方形，從上面看下去。', 'Welcome to layout! Here you draw what the chip really looks like: layers of rectangles, seen from above.') },
-    { target: 'layers', text: L('每種顏色是一種材料。先選圖層再畫，也可以用數字鍵 1–0 切換。', 'Each colour is a material. Pick a layer before drawing, or press 1–0.') },
-    { target: 'toolbar', text: L('「矩形」用來畫，「PCell」是現成的電晶體，點一下就能放。', 'Rectangle draws; PCell is a ready-made transistor you can drop in.') },
+    { target: 'mission', text: L('現在是從正上方看晶片。你畫的長方形，工廠會照著做。', 'You\'re looking at the chip from straight above. The factory builds the rectangles you draw.') },
+    { target: 'layers', text: L('一種顏色是一種材料。先選顏色再畫，或按 1–0。', 'One colour, one material. Pick a colour and draw, or press 1–0.') },
+    { target: 'toolbar', text: L('「矩形」自己畫。「PCell」是現成的電晶體。', 'Rectangle is for drawing. PCell is a ready-made transistor.') },
   ],
   layout2: [
-    { target: 'canvas', text: L('畫得不錯！滾輪縮放，按 F 讓整個佈局剛好塞進畫面。', 'Nice! Scroll to zoom, press F to fit the whole layout.') },
-    { target: 'run', text: L('「檢查」會看兩件事：DRC 看有沒有違反工廠規則，LVS 看接法對不對。', 'Check looks at two things: DRC for broken factory rules, LVS for correct wiring.') },
+    { target: 'canvas', text: L('畫下去了。滾輪縮放，按 F 看全部。', 'It\'s down. Scroll to zoom, F to see everything.') },
+    { target: 'run', text: L('「檢查」會看合不合規矩，還有接得對不對。', 'Check looks at the rules, and at whether it\'s wired right.') },
   ],
   layout3: [
-    { target: 'results', text: L('檢查結果在這裡。點一個錯誤，畫布上就會標出位置。', 'Results appear here. Click an error to see where it is on the canvas.') },
-    { target: 'hints', text: L('卡住了一樣可以看提示，最後一層會把參考答案疊在畫面上。', 'Stuck? Hints work here too; the last tier overlays the reference layout.') },
+    { target: 'results', text: L('結果在這裡。點一個錯誤，畫布會指給你看。', 'Results are here. Click an error and the canvas points at it.') },
+    { target: 'hints', text: L('卡住就看提示。最後一個會把答案疊上來。', 'Stuck? Take a hint. The last one overlays the answer.') },
   ],
 };
 
@@ -71,6 +71,8 @@ export function tourSeen(id: TourId): boolean {
   // before the tours were split, one key covered the whole course
   try { return localStorage.getItem(seenKey(id)) === '1' || localStorage.getItem(seenKey(courseOf(id) ?? id)) === '1'; } catch { return true; }
 }
+/** Count these bites as seen. */
+export const markTours = (ids: TourId[]) => ids.forEach(mark);
 export function resetTours() {
   try { for (const k of Object.keys(localStorage)) if (k.startsWith('adg.tour.')) localStorage.removeItem(k); } catch { /* ignore */ }
 }

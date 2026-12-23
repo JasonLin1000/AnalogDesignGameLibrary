@@ -11,6 +11,10 @@ export interface SchGuideCtx {
   start: Schematic;
   circuit: Circuit | null;
   simulated: boolean;
+  tool: string;
+  /** Canvas gestures made since the level opened. */
+  pan: number;
+  zoom: number;
   passed: boolean;
 }
 export interface LayGuideCtx {
@@ -35,6 +39,10 @@ const srcNet = (c: SchGuideCtx) => c.circuit?.parts.find((p) => p.kind === 'V')?
 
 const PREDS: Record<string, Pred> = {
   // schematic editor
+  pan: (c) => c.kind === 'sch' && c.pan > 0,
+  zoom: (c) => c.kind === 'sch' && c.zoom > 0,
+  pickR: (c) => c.kind === 'sch' && (c.tool === 'place' || playerR(c).length > 0),
+  wireTool: (c) => c.kind === 'sch' && (c.tool === 'wire' || c.sch.wires.length > c.start.wires.length),
   placeR: (c) => c.kind === 'sch' && playerR(c).length > 0,
   rotate: (c) => c.kind === 'sch' && playerR(c).some((p) => p.rot !== 0),
   value: (c) => c.kind === 'sch' && playerR(c).some((p) => Math.abs(parseSpice(p.params.value) - 1000) < 1e-6),

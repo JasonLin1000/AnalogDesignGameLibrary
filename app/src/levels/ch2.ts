@@ -4,22 +4,16 @@ import type { Chapter } from './types';
 export const ch2: Chapter = {
   id: 2,
   title: L('第 2 章：半導體元件', 'Chapter 2: Semiconductor devices'),
-  intro: L(
-    '二極體與電晶體不是線性的：電流隨電壓指數或平方成長。先用教學模型理解公式，再看看真實的 SKY130 電晶體有什麼不同。',
-    'Diodes and transistors are not linear: current grows exponentially or quadratically with voltage. Learn the equations with a teaching model, then see how a real SKY130 transistor differs.',
-  ),
+  intro: L('會看臉色的零件登場。推一點沒反應，再推一點就爆走。', 'Enter the moody parts. Push a little: nothing. Push a little more: chaos.'),
   levels: [
     {
       id: '2-1', chapter: 2,
       title: L('二極體的門檻', 'The diode threshold'),
-      story: L(
-        '二極體只讓電流單向通過，而且要先「推過」大約 0.6 V 的門檻。之後電壓多一點點，電流就暴增。',
-        'A diode only conducts one way, and only after being pushed past a ~0.6 V threshold. Beyond that, a tiny bit more voltage makes the current explode.',
-      ),
+      story: L('有人穿著毛衣摸了晶片。啪。所以接腳上要裝一扇單向門，把靜電送出去。', 'Someone touched the chip while wearing a wool sweater. Zap. The pin needs a one-way door to show static out.'),
       objective: L('讓二極體電流為 1 mA（±5%）。', 'Make the diode current 1 mA (±5%).'),
       concept: {
         title: L('指數型 I–V', 'Exponential I–V'),
-        body: L('I = Is·(e^(V/(n·Vt)) − 1)，Vt ≈ 26 mV。電流每增加 10 倍，電壓只多約 60–100 mV，所以二極體壓降可以近似成固定值。', 'I = Is·(e^(V/(n·Vt)) − 1), Vt ≈ 26 mV. Each 10× in current needs only ~60–100 mV more, so the diode drop is roughly constant.'),
+        body: L('推不到 0.6 V，它不理你。過了之後，多推一點點就暴衝。', 'Below 0.6 V it ignores you. Past that, one more nudge and it bolts.'),
       },
       hints: [
         L('二極體導通時，兩端的電壓幾乎固定在 0.6–0.7 V，剩下的電壓都落在電阻上。', 'A conducting diode keeps roughly 0.6–0.7 V across itself; the rest of the voltage falls across the resistor.'),
@@ -42,14 +36,11 @@ export const ch2: Chapter = {
     {
       id: '2-2', chapter: 2,
       title: L('電晶體開關', 'Transistor switch'),
-      story: L(
-        '1.8 V 的晶片接腳推不動 LED，但可以控制一顆 MOSFET 去開關它。MOSFET 開得越「全」，自己吃掉的電壓就越少。',
-        'A 1.8 V chip pin cannot drive an LED, but it can switch a MOSFET that does. The harder the MOSFET is turned on, the less voltage it wastes.',
-      ),
+      story: L('晶片只有 1.8 V 的力氣，推不動 LED。沒關係，它負責按開關就好。', 'The chip only has 1.8 V of muscle, too little for an LED. Fine. It just has to press the switch.'),
       objective: L('用 NMOS 開關 LED：gate = 1.8 V 時，LED 電流在 8–15 mA。', 'Switch the LED with an NMOS: with gate = 1.8 V, the LED current must be 8–15 mA.'),
       concept: {
         title: L('三極區 = 可變電阻', 'Triode region = variable resistor'),
-        body: L('Vds 很小時，MOSFET 像一顆電阻：Ron ≈ 1 / (k′·(W/L)·(Vgs − Vth))。W 越寬、Ron 越小，開關損耗就越低。', 'With small Vds a MOSFET acts like a resistor: Ron ≈ 1 / (k′·(W/L)·(Vgs − Vth)). A wider W means smaller Ron and lower switch loss.'),
+        body: L('閘極出一點電壓，就能管一大股電流。電晶體越寬，門開得越大。', 'A little voltage on the gate rules a lot of current. The wider the transistor, the wider the door.'),
       },
       hints: [
         L('電路：LED 陰極 → 電阻 → NMOS 汲極，NMOS 源極接地，閘極接到 gate 標籤。', 'Circuit: LED cathode → resistor → NMOS drain, source to ground, gate to the "gate" label.'),
@@ -77,14 +68,11 @@ export const ch2: Chapter = {
     {
       id: '2-3', chapter: 2,
       title: L('平方律', 'The square law'),
-      story: L(
-        '類比設計師最常做的事：決定電晶體的 W/L，讓它剛好流出想要的電流。先用理想化的教學模型練習。',
-        'The most common task of an analog designer: choose W/L so a transistor carries exactly the current you want. Practice with the idealized teaching model first.',
-      ),
+      story: L('每個放大器都要喝 20 µA，多了少了都會鬧脾氣。杯子多寬，你決定。', 'Every amplifier drinks 20 µA. More or less and it sulks. You decide how wide the cup is.'),
       objective: L('L 固定 1 µm，選擇 W 讓 NMOS 電流為 20 µA（±5%）。', 'With L fixed at 1 µm, choose W so the NMOS carries 20 µA (±5%).'),
       concept: {
         title: L('飽和區平方律', 'Saturation square law'),
-        body: L('Id = ½·k′·(W/L)·(Vgs − Vth)²·(1 + λVds)。教學模型 k′ = 200 µA/V²、Vth = 0.5 V、λ = 0.1 V⁻¹。電流和 W 成正比，和 L 成反比。', 'Id = ½·k′·(W/L)·(Vgs − Vth)²·(1 + λVds). Teaching model: k′ = 200 µA/V², Vth = 0.5 V, λ = 0.1 V⁻¹. Current is proportional to W and inversely to L.'),
+        body: L('寬度加倍，電流加倍。閘極多推一倍，電流變四倍：I = ½·k′·(W/L)·(Vgs − Vth)²。', 'Double the width, double the current. Push the gate twice as far past Vth and you get four times: I = ½·k′·(W/L)·(Vgs − Vth)².'),
       },
       hints: [
         L('飽和區的電流公式：Id = ½ · k\' · (W/L) · (Vgs − Vth)² · (1 + λVds)。只有 W 可以改。', 'Saturation current: Id = ½ · k\' · (W/L) · (Vgs − Vth)² · (1 + λVds). Only W can change.'),
@@ -108,14 +96,11 @@ export const ch2: Chapter = {
     {
       id: '2-4', chapter: 2, skipTest: true,
       title: L('真實的電晶體', 'A real transistor'),
-      story: L(
-        '歡迎來到真實世界！這是 SkyWater 130 nm 製程的電晶體模型，跟真的晶圓廠用的一樣。平方律還準嗎？',
-        'Welcome to the real world! This is the SkyWater 130 nm transistor model, the same one used for real silicon. Does the square law still hold?',
-      ),
+      story: L('同一顆電晶體，這次用工廠給的真模型。你剛才的答案，它不會買單。', 'Same transistor, but with the factory\'s real model. It will not accept your last answer.'),
       objective: L('用 SKY130 NFET（L = 1 µm）讓電流為 20 µA（±5%）。', 'Use a SKY130 NFET (L = 1 µm) to carry 20 µA (±5%).'),
       concept: {
         title: L('模型 vs. 課本', 'Model vs. textbook'),
-        body: L('真實元件有速度飽和、短通道效應、遷移率下降……BSIM4 模型用數百個參數描述它們。所以業界用模擬、gm/Id 表格來設計，而不是只靠手算。', 'Real devices have velocity saturation, short-channel effects, mobility degradation… BSIM4 describes them with hundreds of parameters. That is why industry designs with simulation and gm/Id charts, not hand math alone.'),
+        body: L('公式告訴你往哪邊走，模擬告訴你走到哪了。', 'The formula tells you which way to walk. The simulator tells you where you are.'),
       },
       hints: [
         L('先放 W = 1 µm 跑一次，看電流是多少。電流大致和 W 成正比。', 'Start with W = 1 µm and simulate. Current scales roughly with W.'),

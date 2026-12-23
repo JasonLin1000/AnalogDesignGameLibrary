@@ -1,3 +1,4 @@
+import { useCoach } from '../game/coach';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useSession } from '../game/session';
 import { useT } from '../i18n';
@@ -181,7 +182,7 @@ export function SchematicCanvas({ onRun }: { onRun: () => void }) {
     if (!drag) return;
     if (drag.mode === 'pan') {
       const dx = e.clientX - drag.sx, dy = e.clientY - drag.sy;
-      if (!drag.moved && Math.hypot(dx, dy) > 3) setDrag({ ...drag, moved: true });
+      if (!drag.moved && Math.hypot(dx, dy) > 3) { setDrag({ ...drag, moved: true }); useCoach.getState().gesture('pan'); }
       ed.setView({ ...view, x: drag.vx + dx, y: drag.vy + dy });
     } else if (drag.mode === 'move') {
       const d = { x: s.x - drag.start.x, y: s.y - drag.start.y };
@@ -209,6 +210,7 @@ export function SchematicCanvas({ onRun }: { onRun: () => void }) {
   const onWheel = (e: WheelEvent) => {
     const r = svgRef.current!.getBoundingClientRect();
     const mx = e.clientX - r.left, my = e.clientY - r.top;
+    useCoach.getState().gesture('zoom');
     const zoom = Math.max(0.3, Math.min(8, view.zoom * (e.deltaY < 0 ? 1.15 : 1 / 1.15)));
     const k = zoom / view.zoom;
     ed.setView({ zoom, x: mx - (mx - view.x) * k, y: my - (my - view.y) * k });
@@ -464,7 +466,7 @@ export function SchematicCanvas({ onRun }: { onRun: () => void }) {
         {cursor && tool.kind === 'place' && (
           <g className="ghost"><PartSymbol kind={tool.partKind} x={cursor.x} y={cursor.y} rot={tool.rot} mirror={tool.mirror} /></g>
         )}
-        {cursor && tool.kind === 'wire' && tool.from && lRoute(tool.from, cursor).map(([a, b], i) => (
+        {cursor && tool.kind === 'wire' && tool.from && lRoute(sch, tool.from, cursor).map(([a, b], i) => (
           <line key={`gw${i}`} x1={a.x * G} y1={a.y * G} x2={b.x * G} y2={b.y * G} className="wire ghost" />
         ))}
         {cursor && tool.kind === 'label' && (

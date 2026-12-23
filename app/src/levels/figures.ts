@@ -59,6 +59,12 @@ export const figCsAmp: Schematic = {
   labels: [lb('vdd', 2, -11), lb('in', -6, 0), lb('out', 6, -3)],
 };
 
+export const figFollower: Schematic = {
+  parts: [part('NMOS', 'M1', 0, 0), part('I', 'I1', 2, 6, { dc: '10u' }), gnd(2, 9)],
+  wires: [w(2, -3, 2, -5), w(-3, 0, -6, 0), w(2, 3, 6, 3)],
+  labels: [lb('vdd', 2, -5), lb('in', -6, 0), lb('out', 6, 3)],
+};
+
 export const figDiffPair: Schematic = {
   parts: [
     part('R', 'R1', 0, -9), part('R', 'R2', 14, -9),

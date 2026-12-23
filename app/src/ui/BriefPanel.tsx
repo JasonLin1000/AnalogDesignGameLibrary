@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { useFit } from './fit';
+import { useCoach } from '../game/coach';
 import { sfx } from '../game/sfx';
 import { useProgress } from '../game/progress';
 import { circuitToSchematic } from '../levels/autoplace';
@@ -109,6 +110,7 @@ export function BriefPanel({ level, best, onIntro, paused }: { level: Level; bes
   const stale = s.simVersion !== version;
   const score = s.score;
   const sch = useEditor((e) => e.sch);
+  const tool = useEditor((e) => e.tool.kind), gest = useCoach();
   const circuit = useMemo(() => (level.guide ? toCircuit(sch).circuit : null), [sch, level.guide]);
   // previous run's values, for the "closer / further than last time" arrows
   const hist = useMemo(() => ({ score: null as unknown, prev: {} as Record<string, number>, cur: {} as Record<string, number>, pass: {} as Record<string, boolean>, flipped: [] as string[], gen: 0 }), [level.id]);
@@ -147,7 +149,7 @@ export function BriefPanel({ level, best, onIntro, paused }: { level: Level; bes
       <MissionPin level={level} />
       <ReuseCard levelId={level.id} />
       {level.guide && (
-        <GuidePanel levelId={level.id} steps={level.guide} ctx={{ kind: 'sch', sch, start: level.start, circuit, simulated: s.status === 'done' || s.status === 'error', passed: best > 0 || (score?.stars ?? 0) > 0 }} />
+        <GuidePanel levelId={level.id} steps={level.guide} ctx={{ kind: 'sch', sch, start: level.start, circuit, simulated: s.status === 'done' || s.status === 'error', tool, pan: gest.pan, zoom: gest.zoom, passed: best > 0 || (score?.stars ?? 0) > 0 }} paused={!!paused} />
       )}
 
       <h3>{t('brief.specs')} <span className="muted">★</span></h3>
