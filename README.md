@@ -3,6 +3,8 @@
 一款開源的類比電路設計學習遊戲：從「電是什麼」一路玩到類比 IP 設計、pre-sim、layout 與 post-sim。
 An open-source learning game for analog IC design — from "what is electricity" to analog IP design, layout and post-layout simulation.
 
+**[▶ 直接在瀏覽器玩 / Play in your browser](https://jasonlin1000.github.io/AnalogDesignGameLibrary/)**
+
 ![晶片首頁：每過一關，晶片就通電一塊 / The home screen is your chip: every level you pass powers one more cell](docs/images/home.jpg)
 
 - **整個遊戲在做同一顆晶片 / The whole game builds one chip**：37 關是一顆助聽器晶片的 37 個零件，做好一個就通電一塊。37 levels, 37 parts of one hearing-aid chip.
